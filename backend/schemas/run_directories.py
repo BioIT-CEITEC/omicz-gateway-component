@@ -11,6 +11,7 @@ class ShowRunDirectory(BaseModel):
     total_bytes:  int
     stable_since: datetime | None = None
     sent_at:      datetime | None = None
+    created_at:   datetime | None = None
     progress:     str | None = None
     detail:       str | None = None
 

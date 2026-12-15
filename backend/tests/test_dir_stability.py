@@ -285,3 +285,16 @@ def test_excluded_directory_is_not_tracked(env):
     write(env.folder / "DIR1" / "a")
     tick(env, 0)
     assert set(dirs(env)) == {"DIR1"}
+
+
+def test_directories_listed_newest_first(env):
+    from api.v1.runs import list_directories
+    for name, minutes in [("20261207_A", 0), ("20261209_B", 0), ("ConnectionTest", 0), ("20261214_C", 5)]:
+        env.db.add(RunDirectories(run_uuid=env.run.uuid, name=name, state=ds.WAITING, fingerprint="", file_count=0,
+                                  total_bytes=0, created_at=T0 + timedelta(minutes=minutes)))
+    env.db.commit()
+
+    names = [d.name for d in list_directories(env.run.uuid, env.db)]
+
+    # newest detection first; directories found in the same pass fall back to name, Z→A
+    assert names == ["20261214_C", "ConnectionTest", "20261209_B", "20261207_A"]

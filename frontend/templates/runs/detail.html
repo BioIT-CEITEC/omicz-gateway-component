@@ -326,6 +326,33 @@
           and sends what is left; the TRE check will then report any file that does not match.</p>
         <pre id="directories-conflict-detail" class="mt-2 text-[11px] text-amber-800 whitespace-pre-wrap break-all"></pre>
       </div>
+      <div id="directories-filters" class="px-5 pt-3 pb-1 flex flex-wrap gap-1.5"></div>
+      <div class="px-5 pt-2 pb-2 flex flex-wrap items-center gap-x-4 gap-y-1">
+        <span class="text-[11px] text-gray-400 font-medium whitespace-nowrap">Run/Directory Size</span>
+        <div class="dir-range flex-1 min-w-[180px] max-w-[360px]">
+          <div class="dir-range-track"></div>
+          <div id="dir-range-fill" class="dir-range-fill"></div>
+          <input type="range" id="dir-size-min" min="0" max="17" step="1" value="0" aria-label="Minimum directory size">
+          <input type="range" id="dir-size-max" min="0" max="17" step="1" value="17" aria-label="Maximum directory size">
+        </div>
+        <span id="dir-size-label" class="text-[11px] text-gray-600 tabular-nums whitespace-nowrap"></span>
+        <button type="button" id="dir-size-reset" class="hidden text-[11px] text-indigo-600 hover:underline">Any size</button>
+      </div>
+      <style>
+        .dir-range { position: relative; height: 18px; }
+        .dir-range-track, .dir-range-fill { position: absolute; top: 7px; height: 4px; border-radius: 9999px; }
+        .dir-range-track { left: 0; right: 0; background: rgb(148 163 184 / 0.35); }
+        .dir-range-fill  { background: #6366f1; }
+        .dir-range input[type=range] { position: absolute; inset: 0; width: 100%; height: 18px; margin: 0;
+          background: none !important; border: 0 !important; padding: 0; pointer-events: none; -webkit-appearance: none; appearance: none; }
+        .dir-range input[type=range]::-webkit-slider-runnable-track { background: transparent; }
+        .dir-range input[type=range]::-moz-range-track { background: transparent; }
+        .dir-range input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; pointer-events: auto; cursor: pointer;
+          width: 14px; height: 14px; border-radius: 9999px; background: #6366f1; border: 2px solid #fff; box-shadow: 0 1px 3px rgb(0 0 0 / 0.3); }
+        .dir-range input[type=range]::-moz-range-thumb { pointer-events: auto; cursor: pointer;
+          width: 10px; height: 10px; border-radius: 9999px; background: #6366f1; border: 2px solid #fff; box-shadow: 0 1px 3px rgb(0 0 0 / 0.3); }
+        .dir-range input[type=range]:focus-visible::-webkit-slider-thumb { outline: 2px solid #a5b4fc; outline-offset: 1px; }
+      </style>
       <div class="overflow-x-auto">
       <table class="w-full text-xs min-w-[520px]">
         <thead>
@@ -340,6 +367,19 @@
         </thead>
         <tbody id="directories-body" class="divide-y divide-gray-50"></tbody>
       </table>
+      </div>
+      <div id="directories-pager" class="hidden px-5 py-3 border-t border-gray-50 flex items-center justify-between">
+        <p id="directories-range" class="text-[11px] text-gray-400"></p>
+        <div class="flex gap-2">
+          <button type="button" id="directories-prev" class="flex items-center gap-1 px-3 py-1.5 text-xs rounded-lg border border-gray-200 bg-white hover:bg-gray-50 transition disabled:opacity-40 disabled:cursor-not-allowed disabled:pointer-events-none">
+            <svg class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M10.5 19.5 3 12m0 0 7.5-7.5M3 12h18"/></svg>
+            Prev
+          </button>
+          <button type="button" id="directories-next" class="flex items-center gap-1 px-3 py-1.5 text-xs rounded-lg border border-gray-200 bg-white hover:bg-gray-50 transition disabled:opacity-40 disabled:cursor-not-allowed disabled:pointer-events-none">
+            Next
+            <svg class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3"/></svg>
+          </button>
+        </div>
       </div>
     </div>
 
@@ -829,9 +869,95 @@
                         +sent[1] < +sent[2] ? 99 : 100);   // bytes all out, files not all confirmed: not done
     return `<div class="space-y-1 text-[10px]">${hashRow}${sendRow}</div>`;
   }
+  // filter + paging state of the directories table; kept across polls, filter mirrored in ?dir_state=
+  const DIR_PAGE_SIZE = 10;
+  const DIR_FILTER_ORDER = ['waiting', 'queued', 'uploading', 'sent', 'failed', 'conflict'];
+  // size range: log-like steps (1024 units, like the Size column); the top step means "no upper limit"
+  const MB = 1024 ** 2, GB = 1024 ** 3, TB = 1024 ** 4;
+  const DIR_SIZE_STEPS = [0, MB, 10*MB, 50*MB, 100*MB, 200*MB, 500*MB, GB, 2*GB, 5*GB, 10*GB, 20*GB,
+                          50*GB, 100*GB, 200*GB, 500*GB, TB, 2*TB];
+  const DIR_SIZE_TOP = DIR_SIZE_STEPS.length - 1;
+  const urlParams = new URLSearchParams(location.search);
+  const stepOf = (param, fallback) => {
+    const i = DIR_SIZE_STEPS.indexOf(Number(urlParams.get(param)));
+    return urlParams.has(param) && i >= 0 ? i : fallback;
+  };
+  let dirFilter = urlParams.get('dir_state') || 'all';
+  let dirSizeMin = stepOf('dir_min', 0), dirSizeMax = stepOf('dir_max', DIR_SIZE_TOP);
+  if (dirSizeMin >= dirSizeMax) { dirSizeMin = 0; dirSizeMax = DIR_SIZE_TOP; }
+  let dirPage = 0;
+  let lastDirs = [], lastDirStatus = null;
+
+  function syncDirUrl() {
+    const url = new URL(location.href);
+    const set = (k, v, isDefault) => isDefault ? url.searchParams.delete(k) : url.searchParams.set(k, v);
+    set('dir_state', dirFilter, dirFilter === 'all');
+    set('dir_min', DIR_SIZE_STEPS[dirSizeMin], dirSizeMin === 0);
+    set('dir_max', DIR_SIZE_STEPS[dirSizeMax], dirSizeMax === DIR_SIZE_TOP);
+    window.history.replaceState(null, '', url);
+  }
+
+  function setDirFilter(state) {
+    dirFilter = state;
+    dirPage = 0;
+    syncDirUrl();
+    renderDirectories(lastDirs, lastDirStatus);
+  }
+
+  const sizeLabel = i => i === 0 ? '0 B' : (fmtBytes(DIR_SIZE_STEPS[i]).replace('.0 ', ' ') + (i === DIR_SIZE_TOP ? '+' : ''));
+  const dirInSize = d => {
+    const n = Number(d.total_bytes) || 0;
+    return n >= DIR_SIZE_STEPS[dirSizeMin] && (dirSizeMax === DIR_SIZE_TOP || n < DIR_SIZE_STEPS[dirSizeMax]);
+  };
+
+  function renderDirSizeControl() {
+    const minEl = document.getElementById('dir-size-min'), maxEl = document.getElementById('dir-size-max');
+    if (!minEl) return;
+    minEl.value = dirSizeMin; maxEl.value = dirSizeMax;
+    const fill = document.getElementById('dir-range-fill');
+    fill.style.left  = (dirSizeMin / DIR_SIZE_TOP * 100) + '%';
+    fill.style.right = (100 - dirSizeMax / DIR_SIZE_TOP * 100) + '%';
+    const any = dirSizeMin === 0 && dirSizeMax === DIR_SIZE_TOP;
+    document.getElementById('dir-size-label').textContent = any ? 'Any size'
+      : dirSizeMax === DIR_SIZE_TOP ? `≥ ${sizeLabel(dirSizeMin)}`
+      : dirSizeMin === 0 ? `< ${sizeLabel(dirSizeMax)}`
+      : `${sizeLabel(dirSizeMin)} – ${sizeLabel(dirSizeMax)}`;
+    document.getElementById('dir-size-reset').classList.toggle('hidden', any);
+  }
+
+  function setDirSize(min, max) {
+    dirSizeMin = Math.min(min, max); dirSizeMax = Math.max(min, max);
+    dirPage = 0;
+    syncDirUrl();
+    renderDirectories(lastDirs, lastDirStatus);
+  }
+
+  function setDirPage(page) {
+    dirPage = page;
+    renderDirectories(lastDirs, lastDirStatus);
+  }
+
+  function renderDirFilters(counts, total) {
+    const el = document.getElementById('directories-filters');
+    const chip = (state, label, n) => {
+      const active = dirFilter === state;
+      const cls = active ? 'bg-indigo-50 text-indigo-600 border-indigo-100'
+                         : 'bg-white text-gray-500 border-gray-200 hover:bg-gray-50';
+      return `<button type="button" data-dir-filter="${state}"
+                class="px-2.5 py-1 rounded-full text-[11px] font-medium border transition ${cls}">${label} <span class="tabular-nums opacity-70">${n}</span></button>`;
+    };
+    // show a state only when some directory is in it, or when it is the active filter
+    const chips = [chip('all', 'All', total)];
+    DIR_FILTER_ORDER.forEach(s => {
+      if (counts[s] || dirFilter === s) chips.push(chip(s, DIR_STATE[s][0], counts[s] || 0));
+    });
+    el.innerHTML = chips.join('');
+  }
+
   function renderDirectories(dirs, status) {
     const card = document.getElementById('directories-card');
     if (!card) return;
+    lastDirs = dirs || []; lastDirStatus = status;
     if (!dirs || !dirs.length) { card.classList.add('hidden'); return; }
     card.classList.remove('hidden');
     const counts = {};
@@ -842,7 +968,35 @@
     const banner = document.getElementById('directories-conflict');
     banner.classList.toggle('hidden', !conflicts.length);
     document.getElementById('directories-conflict-detail').textContent = conflicts.map(d => d.detail || d.name).join('\n\n');
-    document.getElementById('directories-body').innerHTML = dirs.map(d => {
+
+    if (dirFilter !== 'all' && !DIR_STATE[dirFilter]) dirFilter = 'all';
+    // size range first; the state buttons count what is left after it
+    renderDirSizeControl();
+    const sized = dirs.filter(dirInSize);
+    const sizedCounts = {};
+    sized.forEach(d => sizedCounts[d.state] = (sizedCounts[d.state] || 0) + 1);
+    renderDirFilters(sizedCounts, sized.length);
+    const shown = dirFilter === 'all' ? sized : sized.filter(d => d.state === dirFilter);
+    const pages = Math.max(1, Math.ceil(shown.length / DIR_PAGE_SIZE));
+    dirPage = Math.min(Math.max(dirPage, 0), pages - 1);
+    const start = dirPage * DIR_PAGE_SIZE;
+    const pageDirs = shown.slice(start, start + DIR_PAGE_SIZE);
+
+    const pager = document.getElementById('directories-pager');
+    pager.classList.toggle('hidden', shown.length <= DIR_PAGE_SIZE);
+    document.getElementById('directories-range').textContent =
+      `Showing ${start + 1}–${start + pageDirs.length} of ${shown.length}`;
+    document.getElementById('directories-prev').disabled = dirPage === 0;
+    document.getElementById('directories-next').disabled = dirPage >= pages - 1;
+
+    if (!pageDirs.length) {
+      const label = DIR_STATE[dirFilter] ? DIR_STATE[dirFilter][0].toLowerCase() + ' ' : '';
+      const sizeTxt = dirSizeMin === 0 && dirSizeMax === DIR_SIZE_TOP ? '' : ' in this size range';
+      document.getElementById('directories-body').innerHTML =
+        `<tr><td colspan="6" class="px-5 py-6 text-center text-gray-400">No ${esc(label)}directories${sizeTxt}.</td></tr>`;
+      return;
+    }
+    document.getElementById('directories-body').innerHTML = pageDirs.map(d => {
       const [label, cls] = d.state === 'uploading' ? uploadingState(d.progress)
                          : DIR_STATE[d.state] || [d.state, 'bg-gray-100 text-gray-500 border-gray-200'];
       const when = d.state === 'sent' && d.sent_at ? 'sent ' + formatLocalDT(d.sent_at)
@@ -921,6 +1075,21 @@
   updateProgress({{ run.status | tojson }}, {{ run.progress | tojson }});
   updateStepper({{ run.status | tojson }});
   updateActions({{ run.status | tojson }}, {{ history | tojson }});
+  document.getElementById('directories-filters')?.addEventListener('click', e => {
+    const btn = e.target.closest('[data-dir-filter]');
+    if (btn) setDirFilter(btn.dataset.dirFilter);
+  });
+  document.getElementById('directories-prev')?.addEventListener('click', () => setDirPage(dirPage - 1));
+  document.getElementById('directories-next')?.addEventListener('click', () => setDirPage(dirPage + 1));
+  document.getElementById('dir-size-min')?.addEventListener('input', e => {
+    const v = Math.min(Number(e.target.value), dirSizeMax - 1);
+    e.target.value = v; setDirSize(v, dirSizeMax);
+  });
+  document.getElementById('dir-size-max')?.addEventListener('input', e => {
+    const v = Math.max(Number(e.target.value), dirSizeMin + 1);
+    e.target.value = v; setDirSize(dirSizeMin, v);
+  });
+  document.getElementById('dir-size-reset')?.addEventListener('click', () => setDirSize(0, DIR_SIZE_TOP));
   renderDirectories({{ directories | tojson }}, {{ run.status | tojson }});
 
   // Scroll history to bottom on load; update fade on scroll

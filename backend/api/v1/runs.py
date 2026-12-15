@@ -124,9 +124,10 @@ def get_history(uuid: UUID, db: Session = Depends(get_db)):
 
 @router.get("/{uuid}/directories", response_model=list[ShowRunDirectory])
 def list_directories(uuid: UUID, db: Session = Depends(get_db)):
-    """Top-level directories tracked by directory stability (empty for other completion methods)."""
+    """Top-level directories tracked by directory stability, newest first (empty for other completion methods)."""
     get_run_by_uuid(uuid=uuid, db=db)
-    return db.query(RunDirectories).filter(RunDirectories.run_uuid == uuid).order_by(RunDirectories.name).all()
+    return db.query(RunDirectories).filter(RunDirectories.run_uuid == uuid)\
+             .order_by(RunDirectories.created_at.desc(), RunDirectories.name.desc()).all()
 
 
 @router.post("/directories/{dir_uuid}/retry", status_code=status.HTTP_202_ACCEPTED)

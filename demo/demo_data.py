@@ -143,7 +143,8 @@ _run(_ilmn(3, "LH00419", 213, "A22KL1LT3"), "NovaSeq-X-01", "move_failed", _ago(
 conflict = _run(_ont(3, "0914", "P2S-01234-B", "PAW41419", "1b7e9a0c"), "PromethION-24", "transfer_conflict", _ago(days=3, hours=8), 0, [400],
                 final_detail="Directory 'pod5' changed after it was sent to the TRE.\n"
                              "Modified (1): pod5/PAW41419_1b7e9a0c_0.pod5\n"
-                             "Uploaded objects cannot be overwritten. Check the instrument output and contact the TRE administrator.")
+                             "Uploaded files cannot be overwritten in the TRE. On the run page, send the changed files "
+                             "as a new revision, or keep the version that is already in the TRE.")
 _run(_ms(2, "Plasma_cohort_B14"), "Orbitrap-Exploris-480", "completed", _ago(days=2, hours=5), 3, [1, 1, 1, 3, 2])
 _run(_ilmn(2, "VH01237", 91, "AAFGK5CM5"), "NextSeq-2000-01", "completed", _ago(days=2, hours=9), 19, [1, 4, 1, 21, 3])
 
@@ -184,6 +185,14 @@ DIRECTORIES[conflict] = [
      "sent_at": _iso(_ago(days=3, hours=1, minutes=50)), "progress": None,
      "detail": HISTORY[conflict][-1]["detail"]},
 ]
+
+# GET /runs/{uuid}/conflict — sent files that changed afterwards
+CONFLICTS = {conflict: {
+    "status": "transfer_conflict", "accessible": True,
+    "modified": [{"path": "pod5/PAW41419_1b7e9a0c_0.pod5", "sent_size": 217_800_000, "size": 219_400_000,
+                  "size_changed": True, "revision": 1, "next_name": "pod5/PAW41419_1b7e9a0c_0.rev2.pod5"}],
+    "deleted": [], "folders": [{"folder": "pod5", "count": 1}],
+}}
 
 RUNS.sort(key=lambda r: r["created_at"], reverse=True)
 R = {r["uuid"]: r for r in RUNS}

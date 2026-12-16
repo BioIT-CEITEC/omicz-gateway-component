@@ -83,6 +83,9 @@ def mock_backend(method: str, url: str, params=None, **_):
             return _json(200, D.HISTORY[run["uuid"]])
         if rest[1:] == ["directories"]:
             return _json(200, D.DIRECTORIES[run["uuid"]])
+        if rest[1:] == ["conflict"]:
+            return _json(200, D.CONFLICTS.get(run["uuid"], {"status": run["status"], "accessible": True,
+                                                            "modified": [], "deleted": [], "folders": []}))
         return _json(200, run)
 
     if head == "sequencers":
@@ -169,7 +172,8 @@ PAGES += [f"/logs/?service={s}" for s in D.LOGS]
 # JSON endpoints that pages fetch from the browser → api/<path>.json
 API = {"/system/version": D.SYSTEM_VERSION}
 for path in [f"/logs/data/{s}" for s in D.LOGS] + \
-            [f"/acquisition-runs/{r['uuid']}/history-data" for r in D.RUNS]:
+            [f"/acquisition-runs/{r['uuid']}/history-data" for r in D.RUNS] + \
+            [f"/acquisition-runs/{uuid}/conflict-data" for uuid in D.CONFLICTS]:
     res = client.get(path)
     res.raise_for_status()
     API[path] = res.json()

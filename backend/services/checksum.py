@@ -179,6 +179,7 @@ def create_checksum_file(
     known_digests: dict | None = None,
     on_digest: Callable | None = None,
     out_dir: str | None = None,
+    fixed_digests: dict | None = None,
 ) -> str:
     """
     Walk every file inside the run folder, compute SHA256 for each in parallel.
@@ -188,6 +189,8 @@ def create_checksum_file(
     on_digest(rel_path, size, mtime_ns, sha256) is called for every file, so the caller can
     record digests (resume after a failure, skip re-hashing on retry).
     out_dir: folder the manifest is written to (see manifest_dir); default the run folder.
+    fixed_digests: {rel_path: sha256} listed as given and never hashed — files whose TRE copy was
+    kept after they changed locally (also when they were deleted since).
     """
     PROGRESS_CHUNK_BYTES = 500 * 1024 * 1024  # report every 500 MB within a file
 
@@ -208,6 +211,7 @@ def create_checksum_file(
 
     # collect all file paths first (fast walk — no hashing yet)
     all_exclusions = BUILTIN_EXCLUSIONS + (exclusions or [])
+    fixed_digests  = fixed_digests or {}
     file_paths = []
     for root, dirs, files in os.walk(run_folder):
         for filename in files:
@@ -215,7 +219,7 @@ def create_checksum_file(
                 continue
             fp = os.path.join(root, filename)
             relative = os.path.relpath(fp, run_folder)
-            if _is_excluded(relative, all_exclusions):
+            if _is_excluded(relative, all_exclusions) or relative.replace(os.sep, "/") in fixed_digests:
                 continue
             file_paths.append(fp)
 
@@ -227,7 +231,7 @@ def create_checksum_file(
     _done_bytes   = [0]
     _partial_bytes = [0]   # bytes read mid-file across all active threads
 
-    entries = []
+    entries = [(rel, sha) for rel, sha in fixed_digests.items()]
 
     logger.info(f"checksumming {total_files} files ({_fmt_bytes(total_bytes)}) using {min(4, os.cpu_count() or 1)} threads")
 

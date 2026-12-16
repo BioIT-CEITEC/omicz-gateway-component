@@ -577,7 +577,8 @@ def upload_file_list(upload_files: list[tuple[str, str]], sequencer_slug: str, o
 
 def send_to_tre(run_name: str, sequencer_location: str, sequencer_slug: str, exclusions: list[str] | None = None, on_progress=None,
                 already_uploaded: dict[str, tuple[int, int]] | None = None, on_file_done=None, should_stop=None,
-                manifest_path: str | None = None) -> bool:
+                manifest_path: str | None = None, revisions: dict[str, int] | None = None,
+                skip: set[str] | None = None) -> bool:
     """
     Upload the run folder to S3, then the manifest (manifest_path) as the last file.
     .CHECKSUM files in the run folder are not uploaded: the manifest is the one in manifest_path,
@@ -588,10 +589,17 @@ def send_to_tre(run_name: str, sequencer_location: str, sequencer_slug: str, exc
     upload that was interrupted) — skipped when their size and mtime are unchanged.
     on_file_done(local_path, relative_path) after each file is uploaded, so the caller can record it.
     should_stop() → True stops the upload with UploadCancelled (see upload_file_list).
+    revisions {rel_to_run: N}: files sent under the name of revision N (<name>.revN.<ext>), because an
+    earlier copy is in the TRE and cannot be overwritten.
+    skip {rel_to_run}: files never sent again (their TRE copy was kept on purpose).
     """
+    from services.dir_stability import revision_path
+
     local_folder = os.path.join(sequencer_location, run_name)
     all_exclusions = _BUILTIN_EXCLUSIONS + (exclusions or [])
     already_uploaded = already_uploaded or {}
+    revisions = revisions or {}
+    skip = skip or set()
 
     _check_endpoint()
 
@@ -604,7 +612,11 @@ def send_to_tre(run_name: str, sequencer_location: str, sequencer_slug: str, exc
             rel_to_run    = os.path.relpath(local_path, local_folder)
             if _is_excluded(rel_to_run, all_exclusions) or file.endswith(".CHECKSUM"):
                 continue
-            sent = already_uploaded.get(rel_to_run.replace(os.sep, "/"))
+            rel_key = rel_to_run.replace(os.sep, "/")
+            if rel_key in skip:
+                skipped += 1
+                continue
+            sent = already_uploaded.get(rel_key)
             if sent:
                 try:
                     st = os.stat(local_path)
@@ -613,7 +625,7 @@ def send_to_tre(run_name: str, sequencer_location: str, sequencer_slug: str, exc
                         continue
                 except OSError:
                     pass
-            relative_path = os.path.relpath(local_path, sequencer_location)
+            relative_path = os.path.join(run_name, revision_path(rel_key, revisions.get(rel_key, 1)))
             upload_files.append((local_path, relative_path, rel_to_run))
 
     # the manifest goes last — it is the S3 trigger

@@ -334,3 +334,18 @@ def test_root_files_group_state(env):
     assert ds.root_files(env.run, env.seq, env.db)["state"] == "sent"
     env.seq.location = str(env.folder / "gone")
     assert ds.root_files(env.run, env.seq, env.db)["accessible"] is False
+
+
+def test_root_files_of_a_run_without_directories(env):
+    """A run folder with only files has no directories, but its files are still listed."""
+    write(env.folder / "only.fastq.gz", b"reads")
+    info = ds.root_files(env.run, env.seq, env.db)
+    assert [(f["name"], f["state"]) for f in info["files"]] == [("only.fastq.gz", "waiting")]
+
+
+def test_root_files_of_a_sent_run_without_file_records(env):
+    """Runs sent before files were recorded one by one show their files as sent once past the upload."""
+    write(env.folder / "only.fastq.gz", b"reads")
+    env.run.status = "completed"
+    info = ds.root_files(env.run, env.seq, env.db)
+    assert (info["state"], info["sent_count"]) == ("sent", 1)

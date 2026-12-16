@@ -190,11 +190,15 @@ def root_files(run, sequencer, db) -> dict:
 
     rows = {f.rel_path: f for f in db.query(RunFiles).filter(RunFiles.run_uuid == run.uuid,
                                                               RunFiles.rel_path.in_(list(current))).all()} if current else {}
+    # A run past its upload whose files have no record was sent before files were recorded one by one.
+    sent_without_record = getattr(run, "status", None) in ("verifying", "completed", "verify_failed")
     files = []
     for name in sorted(current):
         size, mtime_ns = current[name]
         f = rows.get(name)
-        if f is None or not f.uploaded:
+        if f is None and sent_without_record:
+            state = "sent"
+        elif f is None or not f.uploaded:
             state = "waiting"
         elif not f.kept and (f.size, f.mtime_ns) != (size, mtime_ns):
             state = "changed"

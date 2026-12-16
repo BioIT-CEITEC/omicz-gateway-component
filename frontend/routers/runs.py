@@ -94,10 +94,8 @@ def list_runs(request: Request, skip: int = 0, limit: int | None = None, status:
     })
 
 
-def _root_files(uuid: str, directories: list) -> dict | None:
-    """Files directly in the run folder — only for runs with directories (directory stability)."""
-    if not directories:
-        return None
+def _root_files(uuid: str, directories: list | None = None) -> dict | None:
+    """Files directly in the run folder, for every run, also one that has no directories (e.g. a single file)."""
     data = safe_json(backend_api.get(f"{BACKEND_URL}/runs/{uuid}/root-files"), fallback=None)
     return data if isinstance(data, dict) and data.get("count") else None
 

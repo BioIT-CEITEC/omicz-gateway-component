@@ -361,7 +361,13 @@
     <label class="block text-[11px] font-semibold text-gray-400 uppercase tracking-wide mb-2">Name</label>
     <input type="text" name="name" required minlength="3" value="NextSeq-2000-01"
            class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#0C2461]" />
-    <p class="text-xs text-gray-400 mt-1.5">Slug is derived from the name and cannot be changed.</p>
+
+    <label class="block text-[11px] font-semibold text-gray-400 uppercase tracking-wide mt-4 mb-2">S3 folder</label>
+    
+    <input type="text" name="slug" value="nextseq-2000-01" required pattern="[A-Za-z0-9][A-Za-z0-9_\-]*" maxlength="100"
+           class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-[#0C2461] placeholder-gray-300" />
+    <p class="text-xs text-gray-400 mt-1.5">Folder of this instrument in the TRE bucket (case is kept). Letters, digits, - and _ only. Renaming the instrument keeps this folder; it locks once the instrument has runs.</p>
+    
   </div>
 
   

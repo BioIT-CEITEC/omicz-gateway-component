@@ -13,6 +13,13 @@ from shared_templates import templates
 BACKEND_URL = os.getenv("BACKEND_URL", "http://localhost:8000")
 
 
+def error_text(response: httpx.Response) -> str:
+    detail = safe_json(response, fallback={}).get("detail", "Something went wrong")
+    if isinstance(detail, list):  # pydantic validation errors
+        detail = "; ".join(str(d.get("msg", d)).removeprefix("Value error, ") for d in detail)
+    return detail
+
+
 def safe_json(response: httpx.Response, fallback=None):
     try:
         return response.json()
@@ -60,17 +67,20 @@ def create_sequencer(
     sent_to_tre: str = Form(default="manual"),
     exclusions: List[str] = Form(default=[]),
     run_depth: int = Form(default=1),
+    slug: str = Form(default=""),
 ):
     cleaned_exclusions = [e.strip() for e in exclusions if e.strip()]
     payload = {"name": name, "location": location, "status": status, "type_uuid": type_uuid,
                "sent_to_tre": sent_to_tre, "exclusions": cleaned_exclusions, "run_depth": 2 if run_depth == 2 else 1}
+    if slug.strip():
+        payload["slug"] = slug.strip()
     response = backend_api.post(f"{BACKEND_URL}/sequencers/", json=payload)
 
     if response.status_code == 201:
         sequencer = safe_json(response, fallback={})
         return RedirectResponse(url=f"/instruments/{sequencer['uuid']}", status_code=303)
 
-    error = safe_json(response, fallback={}).get("detail", "Something went wrong")
+    error = error_text(response)
     return templates.TemplateResponse(request, "sequencers/create.html", {"error": error, "types": fetch_types()})
 
 
@@ -111,19 +121,25 @@ def edit_sequencer(
     sent_to_tre: str = Form(default="manual"),
     exclusions: List[str] = Form(default=[]),
     run_depth: int = Form(default=1),
+    slug: str = Form(default=""),
 ):
     cleaned_exclusions = [e.strip() for e in exclusions if e.strip()]
     payload = {"name": name, "location": location, "status": status, "type_uuid": type_uuid,
                "sent_to_tre": sent_to_tre, "exclusions": cleaned_exclusions, "run_depth": 2 if run_depth == 2 else 1}
+    if slug.strip():
+        payload["slug"] = slug.strip()
     response = backend_api.patch(f"{BACKEND_URL}/sequencers/{uuid}", json=payload)
 
     if response.status_code == 200:
         return RedirectResponse(url=f"/instruments/{uuid}", status_code=303)
 
-    error = safe_json(response, fallback={}).get("detail", "Something went wrong")
-    sequencer = {"uuid": uuid, "name": name, "location": location, "status": status,
+    error = error_text(response)
+    current = safe_json(backend_api.get(f"{BACKEND_URL}/sequencers/{uuid}"), fallback={}) or {}
+    sequencer = {**current, "uuid": uuid, "name": name, "location": location, "status": status,
                  "type_uuid": type_uuid, "sent_to_tre": sent_to_tre, "exclusions": cleaned_exclusions,
                  "run_depth": run_depth}
+    if slug.strip() and not current.get("has_runs"):
+        sequencer["slug"] = slug.strip()
     return templates.TemplateResponse(request, "sequencers/edit.html", {"sequencer": sequencer, "error": error, "types": fetch_types()})
 
 

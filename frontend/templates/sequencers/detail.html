@@ -18,11 +18,11 @@
   <div class="flex items-center gap-4">
     {# Machine image #}
     <div class="w-14 h-14 shrink-0 flex items-center justify-center rounded-xl bg-gray-50 overflow-hidden p-2 border border-gray-100">
-      {% if 'illumina' in sequencer.slug %}
+      {% if 'illumina' in sequencer.slug|lower %}
       <img src="/static/images/illumina.png" alt="{{ sequencer.slug }}" class="w-full h-full object-contain" />
-      {% elif 'aviti' in sequencer.slug %}
+      {% elif 'aviti' in sequencer.slug|lower %}
       <img src="/static/images/aviti.png" alt="{{ sequencer.slug }}" class="w-full h-full object-contain" />
-      {% elif 'ont' in sequencer.slug %}
+      {% elif 'ont' in sequencer.slug|lower %}
       <img src="/static/images/ont.png" alt="{{ sequencer.slug }}" class="w-full h-full object-contain" />
       {% else %}
       <img src="/static/images/default.png" alt="{{ sequencer.slug }}" class="w-full h-full object-contain" />
@@ -30,7 +30,7 @@
     </div>
     <div>
       <h1 class="text-2xl font-bold text-gray-900">{{ sequencer.name }}</h1>
-      <p class="text-xs text-gray-400 font-mono mt-0.5">{{ sequencer.slug }}</p>
+      <p class="text-xs text-gray-400 mt-0.5" title="Folder of this instrument in the TRE bucket">S3 folder <span class="font-mono text-gray-500">{{ sequencer.slug }}/</span></p>
     </div>
   </div>
   <span class="mt-1 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold border

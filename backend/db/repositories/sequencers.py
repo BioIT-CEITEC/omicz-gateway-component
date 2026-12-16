@@ -6,9 +6,25 @@ from fastapi import HTTPException, status
 
 from schemas.sequencers import SequencerCreate, SequencerUpdate
 from db.models.sequencers import Sequencers
+from db.models.runs import Runs
+
+
+def _check_slug_free(slug: str, db: Session, exclude_uuid: UUID | None = None):
+    """S3 keys are case-sensitive, but AVITI and aviti side by side would only confuse."""
+    from sqlalchemy import func
+    q = db.query(Sequencers).filter(Sequencers.is_deleted == False, func.lower(Sequencers.slug) == slug.lower())
+    if exclude_uuid is not None:
+        q = q.filter(Sequencers.uuid != exclude_uuid)
+    if q.first():
+        raise HTTPException(status_code=400, detail=f"Another instrument already uses the S3 folder '{slug}'")
+
+
+def has_runs(uuid: UUID, db: Session) -> bool:
+    return db.query(Runs.id).filter(Runs.sequencer_uuid == uuid).first() is not None
 
 
 def create_new_sequencer(sequencer: SequencerCreate, db: Session):
+    _check_slug_free(sequencer.slug, db)
     sequencer = Sequencers(
         name=sequencer.name,
         slug=sequencer.slug,
@@ -49,6 +65,7 @@ def get_sequencer_by_uuid(uuid: UUID, db: Session):
     sequencer = db.query(Sequencers).filter(Sequencers.uuid == uuid, Sequencers.is_deleted == False).first()
     if not sequencer:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Sequencer not found")
+    sequencer.has_runs = has_runs(uuid, db)
     return sequencer
 
 
@@ -58,7 +75,11 @@ def update_sequencer(uuid: UUID, sequencer: SequencerUpdate, db: Session):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Sequencer not found")
     if sequencer.name is not None:
         existing.name = sequencer.name
-    if sequencer.slug is not None:
+    if sequencer.slug is not None and sequencer.slug != existing.slug:
+        # Files already sent sit under the old folder; a run must never end up split across two.
+        if has_runs(uuid, db):
+            raise HTTPException(status_code=400, detail="The S3 folder cannot change once the instrument has runs; create a new instrument instead")
+        _check_slug_free(sequencer.slug, db, exclude_uuid=uuid)
         existing.slug = sequencer.slug
     if sequencer.location is not None:
         existing.location = sequencer.location

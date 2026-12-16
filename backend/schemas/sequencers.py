@@ -11,6 +11,22 @@ def generate_slug(name: str) -> str:
     slug = re.sub(r'-+', '-', slug)
     return slug
 
+
+# The slug is the instrument's folder in S3: <prefix><slug>/<run>/... Case is kept (AVITI stays AVITI).
+_SLUG_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]*$")
+
+
+def check_slug(slug: str | None) -> str | None:
+    if slug is None:
+        return None
+    slug = slug.strip()
+    if not slug:
+        return None
+    if len(slug) > 100 or not _SLUG_RE.match(slug):
+        raise ValueError("S3 folder: use letters, digits, - and _ only (no spaces or /)")
+    return slug
+
+
 class SequencerCreate(BaseModel):
     name: str = Field(..., min_length=3, max_length=100, examples=["My Sequencer"])
     slug: str | None = Field(default=None, examples=["my-sequencer"])
@@ -24,8 +40,7 @@ class SequencerCreate(BaseModel):
 
     @model_validator(mode="after")
     def set_slug(self) -> "SequencerCreate":
-        if not self.slug:
-            self.slug = generate_slug(self.name)
+        self.slug = check_slug(self.slug) or generate_slug(self.name)
         return self
 
 
@@ -41,9 +56,9 @@ class SequencerUpdate(BaseModel):
     run_depth: Literal[1, 2] | None = None
 
     @model_validator(mode="after")
-    def regenerate_slug(self) -> "SequencerUpdate":
-        if self.name and not self.slug:
-            self.slug = generate_slug(self.name)
+    def clean_slug(self) -> "SequencerUpdate":
+        # A rename keeps the S3 folder: only an explicit slug changes it.
+        self.slug = check_slug(self.slug)
         return self
 
 
@@ -59,6 +74,7 @@ class ShowSequencer(BaseModel):
     sent_to_tre: str
     exclusions: list[str] | None = None
     run_depth: int = 1
+    has_runs: bool = False
     created_at: datetime
     updated_at: datetime
 

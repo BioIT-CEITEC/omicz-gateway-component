@@ -351,6 +351,30 @@
       </div>
     </div>
 
+    {# ── Root files: directly in the run folder, sent at finalization ── #}
+    <div id="root-files-card" class="hidden bg-white rounded-xl border border-gray-100">
+      <div class="px-5 py-3 border-b border-gray-50 flex items-center justify-between gap-3">
+        <p class="text-[11px] text-gray-400 font-semibold uppercase tracking-wide">Root files
+          <span class="normal-case tracking-normal font-mono text-gray-500 ml-1">· {{ run.name }}/</span></p>
+        <span id="root-files-summary" class="text-[11px] text-gray-400 tabular-nums"></span>
+      </div>
+      <p class="px-5 pt-3 text-xs text-gray-500">Files directly in the run folder, not inside a directory.
+        They are sent when the run is finalized, together with the checksum file.</p>
+      <div class="overflow-x-auto">
+        <table class="w-full text-xs min-w-[480px] mt-2">
+          <thead>
+            <tr class="text-left text-[10px] text-gray-400 uppercase tracking-wide whitespace-nowrap">
+              <th class="px-5 py-2 font-semibold">File</th>
+              <th class="px-3 py-2 font-semibold text-right">Size</th>
+              <th class="px-5 py-2 font-semibold">State</th>
+            </tr>
+          </thead>
+          <tbody id="root-files-body" class="divide-y divide-gray-50"></tbody>
+        </table>
+      </div>
+      <div class="px-5 pb-3"><button type="button" id="root-files-all" class="hidden mt-2 text-[11px] text-indigo-600 hover:underline"></button></div>
+    </div>
+
     {# ── Directories (directory stability only) ── #}
     <div id="directories-card" class="bg-white rounded-xl border border-gray-100 {% if not directories %}hidden{% endif %}">
       <div class="px-5 py-3 border-b border-gray-50 flex items-center justify-between">
@@ -1016,8 +1040,8 @@
     card.classList.remove('hidden');
     const counts = {};
     dirs.forEach(d => counts[d.state] = (counts[d.state] || 0) + 1);
-    document.getElementById('directories-summary').textContent =
-      `${counts.sent || 0} of ${dirs.length} sent` + (counts.conflict ? ` · ${counts.conflict} changed after send` : '');
+    dirSummaryBase = `${counts.sent || 0} of ${dirs.length} sent` + (counts.conflict ? ` · ${counts.conflict} changed after send` : '');
+    document.getElementById('directories-summary').textContent = dirSummaryBase + rootSummary(lastRoot);
 
     if (dirFilter !== 'all' && !DIR_STATE[dirFilter]) dirFilter = 'all';
     // size range first; the state buttons count what is left after it
@@ -1151,6 +1175,50 @@
 
   document.getElementById('conflict-toggle')?.addEventListener('click', () => { conflictAll = !conflictAll; renderConflict(); });
 
+  // ── Root files: directly in the run folder (sent at finalization) ──
+  const ROOT_STATE = {
+    waiting: ['Sent at the end',    'bg-gray-100 text-gray-500 border-gray-200'],
+    sent:    ['Sent',               'bg-green-50 text-green-600 border-green-100'],
+    changed: ['Changed after send', 'bg-amber-50 text-amber-700 border-amber-200'],
+  };
+  const ROOT_SHOWN = 20;
+  const RUN_NAME = {{ run.name | tojson }};
+  let rootAll = false, lastRoot = null, dirSummaryBase = '';
+
+  function rootSummary(rf) {
+    if (!rf || !rf.count) return '';
+    const left = rf.count - rf.sent_count;
+    if (rf.state === 'changed') return ' · root files changed after send';
+    if (!left) return ` · ${rf.count} root file${rf.count === 1 ? '' : 's'} sent`;
+    return ` · ${left} root file${left === 1 ? '' : 's'} wait${left === 1 ? 's' : ''} for finalization`;
+  }
+
+  function renderRootFiles(rf) {
+    lastRoot = rf;
+    const card = document.getElementById('root-files-card');
+    if (!card) return;
+    const summaryEl = document.getElementById('directories-summary');
+    if (summaryEl && dirSummaryBase) summaryEl.textContent = dirSummaryBase + rootSummary(rf);
+    card.classList.toggle('hidden', !rf || !rf.count);
+    if (!rf || !rf.count) return;
+    document.getElementById('root-files-summary').textContent =
+      `${rf.sent_count} of ${rf.count} sent · ${fmtBytes(rf.total_bytes)}`;
+    const files = rootAll ? rf.files : rf.files.slice(0, ROOT_SHOWN);
+    document.getElementById('root-files-body').innerHTML = files.map(f => {
+      const [label, cls] = ROOT_STATE[f.state] || ROOT_STATE.waiting;
+      return `<tr>
+        <td class="px-5 py-2 font-mono break-all"><span class="text-gray-400">${esc(RUN_NAME)}/</span><span class="text-gray-800">${esc(f.name)}</span></td>
+        <td class="px-3 py-2 text-right tabular-nums text-gray-600 whitespace-nowrap">${fmtBytes(f.size)}</td>
+        <td class="px-5 py-2 whitespace-nowrap"><span class="inline-flex px-2 py-0.5 rounded-full text-[10px] font-semibold border ${cls}">${label}</span></td>
+      </tr>`;
+    }).join('');
+    const more = document.getElementById('root-files-all');
+    more.classList.toggle('hidden', rf.files.length <= ROOT_SHOWN);
+    more.textContent = rootAll ? 'Show fewer' : `Show all ${rf.files.length} files`;
+  }
+
+  document.getElementById('root-files-all')?.addEventListener('click', () => { rootAll = !rootAll; renderRootFiles(lastRoot); });
+
   function poll() {
     fetch('/acquisition-runs/{{ run.uuid }}/history-data')
       .then(r => r.json())
@@ -1166,6 +1234,7 @@
         updateStepper(data.status);
         updateActions(data.status, data.history);
         renderDirectories(data.directories, data.status);
+        renderRootFiles(data.root_files);
         showConflict(data.status);
         // track upload stall using server-side updated_at (accurate even on fresh page load)
         const stuckEl = document.getElementById('stuck-warning');
@@ -1224,6 +1293,7 @@
   });
   document.getElementById('dir-size-reset')?.addEventListener('click', () => setDirSize(0, DIR_SIZE_TOP));
   renderDirectories({{ directories | tojson }}, {{ run.status | tojson }});
+  renderRootFiles({{ root_files | tojson }});
   showConflict({{ run.status | tojson }});
 
   // Scroll history to bottom on load; update fade on scroll

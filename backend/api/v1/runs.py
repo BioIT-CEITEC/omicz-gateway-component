@@ -162,6 +162,14 @@ def _run_and_sequencer(uuid: UUID, db: Session):
     return run, sequencer
 
 
+@router.get("/{uuid}/root-files")
+def get_root_files(uuid: UUID, db: Session = Depends(get_db)):
+    """Files directly in the run folder and whether each was sent (directory stability sends them at finalization)."""
+    from services import dir_stability
+    run, sequencer = _run_and_sequencer(uuid, db)
+    return dir_stability.root_files(run, sequencer, db)
+
+
 @router.get("/{uuid}/conflict")
 def get_conflict(uuid: UUID, db: Session = Depends(get_db)):
     """

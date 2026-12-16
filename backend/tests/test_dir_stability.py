@@ -298,3 +298,39 @@ def test_directories_listed_newest_first(env):
 
     # newest detection first; directories found in the same pass fall back to name, Z→A
     assert names == ["20261214_C", "ConnectionTest", "20261209_B", "20261207_A"]
+
+
+# ── root files (run page) ─────────────────────────────────────────────────────
+
+def test_root_files_lists_top_level_files_with_their_state(env):
+    write(env.folder / "DIR1" / "a.pod5")
+    write(env.folder / "RunInfo.xml", b"info")
+    write(env.folder / "SampleSheet.csv", b"s1")
+    write(env.folder / "RunParameters.json", b"{}")
+    write(env.folder / "abc.CHECKSUM")
+    write(env.folder / ".hidden")
+    for name in ("RunInfo.xml", "SampleSheet.csv"):
+        st = os.stat(env.folder / name)
+        env.db.add(RunFiles(run_uuid=env.run.uuid, rel_path=name, size=st.st_size, mtime_ns=st.st_mtime_ns, sha256="0" * 64, uploaded=True))
+    env.db.commit()
+    write(env.folder / "SampleSheet.csv", b"s1-edited")
+
+    info = ds.root_files(env.run, env.seq, env.db)
+    assert info["accessible"] is True
+    assert [(f["name"], f["state"]) for f in info["files"]] == [
+        ("RunInfo.xml", "sent"), ("RunParameters.json", "waiting"), ("SampleSheet.csv", "changed")]
+    assert (info["state"], info["count"], info["sent_count"]) == ("changed", 3, 1)
+    assert info["total_bytes"] == 4 + 2 + 9
+
+
+def test_root_files_group_state(env):
+    write(env.folder / "DIR1" / "a.pod5")
+    assert ds.root_files(env.run, env.seq, env.db)["state"] is None
+    write(env.folder / "RunInfo.xml", b"info")
+    assert ds.root_files(env.run, env.seq, env.db)["state"] == "waiting"
+    st = os.stat(env.folder / "RunInfo.xml")
+    env.db.add(RunFiles(run_uuid=env.run.uuid, rel_path="RunInfo.xml", size=st.st_size, mtime_ns=st.st_mtime_ns, sha256="0" * 64, uploaded=True))
+    env.db.commit()
+    assert ds.root_files(env.run, env.seq, env.db)["state"] == "sent"
+    env.seq.location = str(env.folder / "gone")
+    assert ds.root_files(env.run, env.seq, env.db)["accessible"] is False

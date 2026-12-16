@@ -335,7 +335,7 @@ The signal file and the monitored files must be directly in the run folder, not 
 - **Signal File** — the instrument creates a known file when the run is done. The app checks each run folder for it.
 - **File Stability** — the app watches the listed files and declares the run complete when none of them has changed in size for the set time. Use it for instruments that write no completion file. Choose a time longer than any pause of the instrument.
 - **Directory Stability** — for long runs that should start uploading before they end. Each top-level folder of a run (e.g. `RUN_009/DIR1`) is sent to S3 on its own once no file in it has changed for **Send a folder after** minutes. The run is complete when nothing in the whole run folder has changed for **Run complete after** minutes; files in the run root, the rest of the data and the `.CHECKSUM` are then sent as usual, reusing the checksums of folders already sent. Folders are sent early only when **Transfer to TRE** is **Auto**.
-  Files already in S3 cannot be overwritten. If a folder that was already sent changes later (a file modified or deleted), the run goes to **Transfer Conflict** and the run page lists the changed files. New files added to a sent folder are fine — they are sent once the folder is quiet again. Choose a folder time longer than any pause of the instrument.
+  Files already in S3 cannot be overwritten. If a folder that was already sent changes later (a file modified or deleted), the run goes to **Transfer Conflict** and the run page lists the changed files. Choose **Send changed files as a new revision** (each changed file is sent again next to the old copy, e.g. `L1R01C01S1.rev2.aln`, then `.rev3` if it changes again) or **Keep the version in the TRE** (the copies already sent stay and later changes to them are ignored). The run then continues on its own. New files added to a sent folder are fine — they are sent once the folder is quiet again. Choose a folder time longer than any pause of the instrument.
 
 ---
 
@@ -398,7 +398,7 @@ Data Acquisition → Acquisition Complete → Integrity Check → Data Transfer 
 | `Transfer Complete` | Run fully uploaded and confirmed | Done |
 | `Data Transfer Failed` | Upload failed | Click **Retry Upload** |
 | `Transfer Validation Failed` | TRE verification failed | Click **Retry Verification** |
-| `Transfer Conflict` | *Directory stability only:* a folder changed after it was sent | Check the instrument output; **Finalize anyway**, or delete the run and contact the TRE administrator |
+| `Transfer Conflict` | Files changed or were deleted after they were sent | On the run page: **Send changed files as a new revision**, or **Keep the version in the TRE** |
 
 ---
 

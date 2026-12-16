@@ -60,7 +60,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="icon" type="image/png" href="../../static/images/fav.png" />
-    <title>20261027_1532_P2S-01234-A_PAW41327_8c1f2d3e</title>
+    <title>20261207_1532_P2S-01234-A_PAW41327_8c1f2d3e</title>
     <script>
       // Apply the theme before first paint: saved choice, otherwise the system setting.
       (function () {
@@ -350,7 +350,7 @@
 
 <div class="flex items-start justify-between mb-6">
   <div>
-    <h1 class="text-2xl font-bold text-gray-900">20261027_1532_P2S-01234-A_PAW41327_8c1f2d3e</h1>
+    <h1 class="text-2xl font-bold text-gray-900">20261207_1532_P2S-01234-A_PAW41327_8c1f2d3e</h1>
     <p class="text-xs text-gray-400 mt-1 font-mono">ee257f0d-1cd7-52a1-ab5d-da809ebcb196</p>
     <div id="status-badge" class="mt-2">
   
@@ -429,14 +429,14 @@
             <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 0 1 2.25-2.25h13.5A2.25 2.25 0 0 1 21 7.5v11.25m-18 0A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75m-18 0v-7.5A2.25 2.25 0 0 1 5.25 9h13.5A2.25 2.25 0 0 1 21 11.25v7.5"/></svg>
             Started
           </p>
-          <p class="text-sm text-gray-700 mt-1 tabular-nums">2026-10-27 14:28</p>
+          <p class="text-sm text-gray-700 mt-1 tabular-nums">2026-12-07 08:13</p>
         </div>
         <div class="px-5 py-4">
           <p class="text-[11px] text-gray-400 font-medium uppercase tracking-wide flex items-center gap-1">
             <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"/></svg>
             Last Updated
           </p>
-          <p class="text-sm text-gray-700 mt-1 tabular-nums">2026-10-30 14:57</p>
+          <p class="text-sm text-gray-700 mt-1 tabular-nums">2026-12-10 08:42</p>
         </div>
         <div class="px-5 py-4">
           <p class="text-[11px] text-gray-400 font-medium uppercase tracking-wide flex items-center gap-1">
@@ -610,18 +610,76 @@
     </div>
 
     
+    <div id="conflict-card" class="bg-white rounded-xl border border-amber-200 hidden">
+      <div class="px-5 py-3 border-b border-amber-100 bg-amber-50 rounded-t-xl flex items-center justify-between gap-3">
+        <p class="text-[11px] text-amber-800 font-semibold uppercase tracking-wide">Files changed after they were sent</p>
+        <span id="conflict-count" class="text-[11px] text-amber-700 tabular-nums"></span>
+      </div>
+      <div class="px-5 py-4 text-sm">
+        <p id="conflict-summary" class="font-semibold text-gray-800">Checking which files changed…</p>
+        <p class="text-xs text-gray-500 mt-1">These files were already in the TRE when they changed in the run folder.
+          Files in the TRE cannot be overwritten, so the run waits until you choose what to do with them.</p>
+        <div id="conflict-folders" class="mt-3 flex flex-wrap gap-1.5"></div>
+        <ul id="conflict-files" class="mt-3 divide-y divide-gray-50 border border-gray-100 rounded-lg text-xs"></ul>
+        <button type="button" id="conflict-toggle" class="hidden mt-2 text-[11px] text-indigo-600 hover:underline"></button>
+        <div id="conflict-actions" class="mt-4 grid gap-3 sm:grid-cols-2">
+          <form method="POST" action="#" data-demo-path="/acquisition-runs/ee257f0d-1cd7-52a1-ab5d-da809ebcb196/conflict/resolve" onsubmit="return confirmResolve('send_new_revision');">
+            <input type="hidden" name="choice" value="send_new_revision">
+            <button type="submit" class="w-full h-full text-left px-4 py-3 rounded-lg border border-[#0C2461] text-[#0C2461] bg-white hover:bg-[#0C2461] hover:text-white transition">
+              <span class="flex items-center gap-1.5 text-xs font-semibold">
+                <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5m-13.5-9L12 3m0 0 4.5 4.5M12 3v13.5"/></svg>
+                Send changed files as a new revision</span>
+              <span id="conflict-send-hint" class="block text-[11px] mt-1 opacity-80">Each changed file is sent again next to the old copy, with .rev2 in its name. The old copy stays in the TRE.</span>
+            </button>
+          </form>
+          <form method="POST" action="#" data-demo-path="/acquisition-runs/ee257f0d-1cd7-52a1-ab5d-da809ebcb196/conflict/resolve" onsubmit="return confirmResolve('keep_tre_version');">
+            <input type="hidden" name="choice" value="keep_tre_version">
+            <button type="submit" class="w-full h-full text-left px-4 py-3 rounded-lg border border-gray-300 text-gray-700 bg-white hover:bg-gray-50 transition">
+              <span class="flex items-center gap-1.5 text-xs font-semibold">
+                <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75 11.25 15 15 9.75m-3-7.036A11.959 11.959 0 0 1 3.598 6 11.99 11.99 0 0 0 3 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285Z"/></svg>
+                Keep the version in the TRE</span>
+              <span class="block text-[11px] mt-1 text-gray-500">The copies already sent stay as they are. Later changes to these files are ignored for this run.</span>
+            </button>
+          </form>
+        </div>
+        <p class="text-[11px] text-gray-400 mt-3">The run then continues on its own. A file that changes again after its new revision was sent
+          asks again and goes as .rev3, and so on. Not sure? <span class="font-medium">Delete Run</span> removes only the record here.</p>
+      </div>
+    </div>
+
+    
     <div id="directories-card" class="bg-white rounded-xl border border-gray-100 hidden">
       <div class="px-5 py-3 border-b border-gray-50 flex items-center justify-between">
         <p class="text-[11px] text-gray-400 font-semibold uppercase tracking-wide">Directories</p>
         <span id="directories-summary" class="text-[11px] text-gray-400"></span>
       </div>
-      <div id="directories-conflict" class="hidden mx-5 mt-4 p-4 bg-amber-50 border border-amber-200 rounded-xl text-sm">
-        <p class="font-semibold text-amber-800">A directory changed after it was sent to the TRE</p>
-        <p class="text-amber-700 mt-1">Files already in the TRE cannot be overwritten, so this run is on hold. Check the instrument output,
-          then either delete this run or contact the TRE administrator. <span class="font-medium">Finalize anyway</span> re-checksums the run
-          and sends what is left; the TRE check will then report any file that does not match.</p>
-        <pre id="directories-conflict-detail" class="mt-2 text-[11px] text-amber-800 whitespace-pre-wrap break-all"></pre>
+      <div id="directories-filters" class="px-5 pt-3 pb-1 flex flex-wrap gap-1.5"></div>
+      <div class="px-5 pt-2 pb-2 flex flex-wrap items-center gap-x-4 gap-y-1">
+        <span class="text-[11px] text-gray-400 font-medium whitespace-nowrap">Run/Directory Size</span>
+        <div class="dir-range flex-1 min-w-[180px] max-w-[360px]">
+          <div class="dir-range-track"></div>
+          <div id="dir-range-fill" class="dir-range-fill"></div>
+          <input type="range" id="dir-size-min" min="0" max="17" step="1" value="0" aria-label="Minimum directory size">
+          <input type="range" id="dir-size-max" min="0" max="17" step="1" value="17" aria-label="Maximum directory size">
+        </div>
+        <span id="dir-size-label" class="text-[11px] text-gray-600 tabular-nums whitespace-nowrap"></span>
+        <button type="button" id="dir-size-reset" class="hidden text-[11px] text-indigo-600 hover:underline">Any size</button>
       </div>
+      <style>
+        .dir-range { position: relative; height: 18px; }
+        .dir-range-track, .dir-range-fill { position: absolute; top: 7px; height: 4px; border-radius: 9999px; }
+        .dir-range-track { left: 0; right: 0; background: rgb(148 163 184 / 0.35); }
+        .dir-range-fill  { background: #6366f1; }
+        .dir-range input[type=range] { position: absolute; inset: 0; width: 100%; height: 18px; margin: 0;
+          background: none !important; border: 0 !important; padding: 0; pointer-events: none; -webkit-appearance: none; appearance: none; }
+        .dir-range input[type=range]::-webkit-slider-runnable-track { background: transparent; }
+        .dir-range input[type=range]::-moz-range-track { background: transparent; }
+        .dir-range input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; pointer-events: auto; cursor: pointer;
+          width: 14px; height: 14px; border-radius: 9999px; background: #6366f1; border: 2px solid #fff; box-shadow: 0 1px 3px rgb(0 0 0 / 0.3); }
+        .dir-range input[type=range]::-moz-range-thumb { pointer-events: auto; cursor: pointer;
+          width: 10px; height: 10px; border-radius: 9999px; background: #6366f1; border: 2px solid #fff; box-shadow: 0 1px 3px rgb(0 0 0 / 0.3); }
+        .dir-range input[type=range]:focus-visible::-webkit-slider-thumb { outline: 2px solid #a5b4fc; outline-offset: 1px; }
+      </style>
       <div class="overflow-x-auto">
       <table class="w-full text-xs min-w-[520px]">
         <thead>
@@ -636,6 +694,19 @@
         </thead>
         <tbody id="directories-body" class="divide-y divide-gray-50"></tbody>
       </table>
+      </div>
+      <div id="directories-pager" class="hidden px-5 py-3 border-t border-gray-50 flex items-center justify-between">
+        <p id="directories-range" class="text-[11px] text-gray-400"></p>
+        <div class="flex gap-2">
+          <button type="button" id="directories-prev" class="flex items-center gap-1 px-3 py-1.5 text-xs rounded-lg border border-gray-200 bg-white hover:bg-gray-50 transition disabled:opacity-40 disabled:cursor-not-allowed disabled:pointer-events-none">
+            <svg class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M10.5 19.5 3 12m0 0 7.5-7.5M3 12h18"/></svg>
+            Prev
+          </button>
+          <button type="button" id="directories-next" class="flex items-center gap-1 px-3 py-1.5 text-xs rounded-lg border border-gray-200 bg-white hover:bg-gray-50 transition disabled:opacity-40 disabled:cursor-not-allowed disabled:pointer-events-none">
+            Next
+            <svg class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3"/></svg>
+          </button>
+        </div>
       </div>
     </div>
 
@@ -686,7 +757,7 @@
                 Data Acquisition
                 
               </p>
-              <p class="text-[11px] text-gray-400 mt-0.5 tabular-nums">2026-10-27 14:28</p>
+              <p class="text-[11px] text-gray-400 mt-0.5 tabular-nums">2026-12-07 08:13</p>
               
             </div>
 
@@ -713,7 +784,7 @@
                 Acquisition Complete
                 
               </p>
-              <p class="text-[11px] text-gray-400 mt-0.5 tabular-nums">2026-10-30 14:28</p>
+              <p class="text-[11px] text-gray-400 mt-0.5 tabular-nums">2026-12-10 08:13</p>
               
             </div>
 
@@ -740,7 +811,7 @@
                 Queued
                 
               </p>
-              <p class="text-[11px] text-gray-400 mt-0.5 tabular-nums">2026-10-30 14:29</p>
+              <p class="text-[11px] text-gray-400 mt-0.5 tabular-nums">2026-12-10 08:14</p>
               
             </div>
 
@@ -767,7 +838,7 @@
                 Integrity Check
                 
               </p>
-              <p class="text-[11px] text-gray-400 mt-0.5 tabular-nums">2026-10-30 14:31</p>
+              <p class="text-[11px] text-gray-400 mt-0.5 tabular-nums">2026-12-10 08:16</p>
               
             </div>
 
@@ -794,7 +865,7 @@
                 Queued
                 
               </p>
-              <p class="text-[11px] text-gray-400 mt-0.5 tabular-nums">2026-10-30 14:32</p>
+              <p class="text-[11px] text-gray-400 mt-0.5 tabular-nums">2026-12-10 08:17</p>
               
             </div>
 
@@ -821,7 +892,7 @@
                 Data Transfer
                 
               </p>
-              <p class="text-[11px] text-gray-400 mt-0.5 tabular-nums">2026-10-30 14:46</p>
+              <p class="text-[11px] text-gray-400 mt-0.5 tabular-nums">2026-12-10 08:31</p>
               
             </div>
 
@@ -848,7 +919,7 @@
                 Transfer Validation
                 
               </p>
-              <p class="text-[11px] text-gray-400 mt-0.5 tabular-nums">2026-10-30 14:55</p>
+              <p class="text-[11px] text-gray-400 mt-0.5 tabular-nums">2026-12-10 08:40</p>
               
             </div>
 
@@ -874,7 +945,7 @@
                 Transfer Complete
                 
               </p>
-              <p class="text-[11px] text-gray-400 mt-0.5 tabular-nums">2026-10-30 14:57</p>
+              <p class="text-[11px] text-gray-400 mt-0.5 tabular-nums">2026-12-10 08:42</p>
               
             </div>
 
@@ -962,6 +1033,22 @@
     move_failed: 'text-red-500', verify_failed: 'text-red-500', failed: 'text-red-500', completed: 'text-green-600', transfer_conflict: 'text-red-500',
   };
 
+  const openDetails = new Set();   // history details the user opened stay open across polls
+  function historyDetail(text) {
+    if (!text) return '';
+    const first = text.split('\n')[0];
+    if (text.includes('\n') || text.length > 200) {
+      const short = first.length > 160 ? first.slice(0, 157) + '…' : first;
+      const key = esc(text.slice(0, 120));
+      return `<details class="mt-1 text-[10px] bg-red-50 rounded border border-red-100" data-key="${key}" ${openDetails.has(key) ? 'open' : ''}
+                ontoggle="this.open ? openDetails.add(this.dataset.key) : openDetails.delete(this.dataset.key)">
+        <summary class="cursor-pointer select-none p-2 text-red-600 break-all">${esc(short)} <span class="text-red-400 underline whitespace-nowrap">details</span></summary>
+        <pre class="px-2 pb-2 text-red-600 whitespace-pre-wrap break-all">${esc(text)}</pre>
+      </details>`;
+    }
+    return `<pre class="mt-1 text-[10px] text-red-600 bg-red-50 rounded p-2 whitespace-pre-wrap break-all border border-red-100">${esc(text)}</pre>`;
+  }
+
   function renderHistory(history) {
     if (!history.length) return '';
     return history.map((entry, i) => {
@@ -973,8 +1060,7 @@
       const lc       = LABEL_CLASS[entry.status] || 'text-gray-700';
       const ts       = formatLocalDT(entry.created_at);
       const line     = isLast ? '' : `<div class="w-px flex-1 bg-gray-100 mt-1.5 min-h-[16px]"></div>`;
-      const detail   = entry.detail
-        ? `<pre class="mt-1 text-[10px] text-red-600 bg-red-50 rounded p-2 whitespace-pre-wrap break-all border border-red-100">${entry.detail}</pre>` : '';
+      const detail   = historyDetail(entry.detail);
       return `<li class="flex gap-3 pb-3 last:pb-0">
         <div class="flex flex-col items-center shrink-0 pt-0.5">
           <span class="w-2.5 h-2.5 rounded-full shrink-0 relative ${dot}">${ping}</span>
@@ -1190,8 +1276,8 @@
       return makeForm('start-upload', 'Retry TRE verification without re-uploading?',
                `${base} border-orange-300 text-orange-500 bg-white hover:bg-orange-50`, SHIELD_SVG, 'Retry Verification');
     if (status === 'transfer_conflict')
-      return makeForm('start-upload', 'Finalize this run anyway?\n\nChanged files cannot overwrite what is already in the TRE. The run is re-checksummed and the remaining files are sent; the TRE check will report any mismatch.',
-        `${base} border-amber-300 text-amber-700 bg-white hover:bg-amber-50`, UPLOAD_SVG, 'Finalize anyway');
+      return `<button type="button" onclick="document.getElementById('conflict-card').scrollIntoView({behavior: 'smooth'})"
+        class="${base} border-amber-300 text-amber-700 bg-white hover:bg-amber-50">Choose what to do with the changed files ↓</button>`;
     if (status === 'failed')
       return makeForm('start-upload', 'Retry the full pipeline (checksum → upload → verify)?',
         `${base} border-red-300 text-red-500 bg-white hover:bg-red-50`, RETRY_SVG, 'Retry');
@@ -1284,20 +1370,130 @@
                         +sent[1] < +sent[2] ? 99 : 100);   // bytes all out, files not all confirmed: not done
     return `<div class="space-y-1 text-[10px]">${hashRow}${sendRow}</div>`;
   }
+  // filter + paging state of the directories table; kept across polls, filter mirrored in ?dir_state=
+  const DIR_PAGE_SIZE = 10;
+  const DIR_FILTER_ORDER = ['waiting', 'queued', 'uploading', 'sent', 'failed', 'conflict'];
+  // size range: log-like steps (1024 units, like the Size column); the top step means "no upper limit"
+  const MB = 1024 ** 2, GB = 1024 ** 3, TB = 1024 ** 4;
+  const DIR_SIZE_STEPS = [0, MB, 10*MB, 50*MB, 100*MB, 200*MB, 500*MB, GB, 2*GB, 5*GB, 10*GB, 20*GB,
+                          50*GB, 100*GB, 200*GB, 500*GB, TB, 2*TB];
+  const DIR_SIZE_TOP = DIR_SIZE_STEPS.length - 1;
+  const urlParams = new URLSearchParams(location.search);
+  const stepOf = (param, fallback) => {
+    const i = DIR_SIZE_STEPS.indexOf(Number(urlParams.get(param)));
+    return urlParams.has(param) && i >= 0 ? i : fallback;
+  };
+  let dirFilter = urlParams.get('dir_state') || 'all';
+  let dirSizeMin = stepOf('dir_min', 0), dirSizeMax = stepOf('dir_max', DIR_SIZE_TOP);
+  if (dirSizeMin >= dirSizeMax) { dirSizeMin = 0; dirSizeMax = DIR_SIZE_TOP; }
+  let dirPage = 0;
+  let lastDirs = [], lastDirStatus = null;
+
+  function syncDirUrl() {
+    const url = new URL(location.href);
+    const set = (k, v, isDefault) => isDefault ? url.searchParams.delete(k) : url.searchParams.set(k, v);
+    set('dir_state', dirFilter, dirFilter === 'all');
+    set('dir_min', DIR_SIZE_STEPS[dirSizeMin], dirSizeMin === 0);
+    set('dir_max', DIR_SIZE_STEPS[dirSizeMax], dirSizeMax === DIR_SIZE_TOP);
+    window.history.replaceState(null, '', url);
+  }
+
+  function setDirFilter(state) {
+    dirFilter = state;
+    dirPage = 0;
+    syncDirUrl();
+    renderDirectories(lastDirs, lastDirStatus);
+  }
+
+  const sizeLabel = i => i === 0 ? '0 B' : (fmtBytes(DIR_SIZE_STEPS[i]).replace('.0 ', ' ') + (i === DIR_SIZE_TOP ? '+' : ''));
+  const dirInSize = d => {
+    const n = Number(d.total_bytes) || 0;
+    return n >= DIR_SIZE_STEPS[dirSizeMin] && (dirSizeMax === DIR_SIZE_TOP || n < DIR_SIZE_STEPS[dirSizeMax]);
+  };
+
+  function renderDirSizeControl() {
+    const minEl = document.getElementById('dir-size-min'), maxEl = document.getElementById('dir-size-max');
+    if (!minEl) return;
+    minEl.value = dirSizeMin; maxEl.value = dirSizeMax;
+    const fill = document.getElementById('dir-range-fill');
+    fill.style.left  = (dirSizeMin / DIR_SIZE_TOP * 100) + '%';
+    fill.style.right = (100 - dirSizeMax / DIR_SIZE_TOP * 100) + '%';
+    const any = dirSizeMin === 0 && dirSizeMax === DIR_SIZE_TOP;
+    document.getElementById('dir-size-label').textContent = any ? 'Any size'
+      : dirSizeMax === DIR_SIZE_TOP ? `≥ ${sizeLabel(dirSizeMin)}`
+      : dirSizeMin === 0 ? `< ${sizeLabel(dirSizeMax)}`
+      : `${sizeLabel(dirSizeMin)} – ${sizeLabel(dirSizeMax)}`;
+    document.getElementById('dir-size-reset').classList.toggle('hidden', any);
+  }
+
+  function setDirSize(min, max) {
+    dirSizeMin = Math.min(min, max); dirSizeMax = Math.max(min, max);
+    dirPage = 0;
+    syncDirUrl();
+    renderDirectories(lastDirs, lastDirStatus);
+  }
+
+  function setDirPage(page) {
+    dirPage = page;
+    renderDirectories(lastDirs, lastDirStatus);
+  }
+
+  function renderDirFilters(counts, total) {
+    const el = document.getElementById('directories-filters');
+    const chip = (state, label, n) => {
+      const active = dirFilter === state;
+      const cls = active ? 'bg-indigo-50 text-indigo-600 border-indigo-100'
+                         : 'bg-white text-gray-500 border-gray-200 hover:bg-gray-50';
+      return `<button type="button" data-dir-filter="${state}"
+                class="px-2.5 py-1 rounded-full text-[11px] font-medium border transition ${cls}">${label} <span class="tabular-nums opacity-70">${n}</span></button>`;
+    };
+    // show a state only when some directory is in it, or when it is the active filter
+    const chips = [chip('all', 'All', total)];
+    DIR_FILTER_ORDER.forEach(s => {
+      if (counts[s] || dirFilter === s) chips.push(chip(s, DIR_STATE[s][0], counts[s] || 0));
+    });
+    el.innerHTML = chips.join('');
+  }
+
   function renderDirectories(dirs, status) {
     const card = document.getElementById('directories-card');
     if (!card) return;
+    lastDirs = dirs || []; lastDirStatus = status;
     if (!dirs || !dirs.length) { card.classList.add('hidden'); return; }
     card.classList.remove('hidden');
     const counts = {};
     dirs.forEach(d => counts[d.state] = (counts[d.state] || 0) + 1);
     document.getElementById('directories-summary').textContent =
       `${counts.sent || 0} of ${dirs.length} sent` + (counts.conflict ? ` · ${counts.conflict} changed after send` : '');
-    const conflicts = dirs.filter(d => d.state === 'conflict');
-    const banner = document.getElementById('directories-conflict');
-    banner.classList.toggle('hidden', !conflicts.length);
-    document.getElementById('directories-conflict-detail').textContent = conflicts.map(d => d.detail || d.name).join('\n\n');
-    document.getElementById('directories-body').innerHTML = dirs.map(d => {
+
+    if (dirFilter !== 'all' && !DIR_STATE[dirFilter]) dirFilter = 'all';
+    // size range first; the state buttons count what is left after it
+    renderDirSizeControl();
+    const sized = dirs.filter(dirInSize);
+    const sizedCounts = {};
+    sized.forEach(d => sizedCounts[d.state] = (sizedCounts[d.state] || 0) + 1);
+    renderDirFilters(sizedCounts, sized.length);
+    const shown = dirFilter === 'all' ? sized : sized.filter(d => d.state === dirFilter);
+    const pages = Math.max(1, Math.ceil(shown.length / DIR_PAGE_SIZE));
+    dirPage = Math.min(Math.max(dirPage, 0), pages - 1);
+    const start = dirPage * DIR_PAGE_SIZE;
+    const pageDirs = shown.slice(start, start + DIR_PAGE_SIZE);
+
+    const pager = document.getElementById('directories-pager');
+    pager.classList.toggle('hidden', shown.length <= DIR_PAGE_SIZE);
+    document.getElementById('directories-range').textContent =
+      `Showing ${start + 1}–${start + pageDirs.length} of ${shown.length}`;
+    document.getElementById('directories-prev').disabled = dirPage === 0;
+    document.getElementById('directories-next').disabled = dirPage >= pages - 1;
+
+    if (!pageDirs.length) {
+      const label = DIR_STATE[dirFilter] ? DIR_STATE[dirFilter][0].toLowerCase() + ' ' : '';
+      const sizeTxt = dirSizeMin === 0 && dirSizeMax === DIR_SIZE_TOP ? '' : ' in this size range';
+      document.getElementById('directories-body').innerHTML =
+        `<tr><td colspan="6" class="px-5 py-6 text-center text-gray-400">No ${esc(label)}directories${sizeTxt}.</td></tr>`;
+      return;
+    }
+    document.getElementById('directories-body').innerHTML = pageDirs.map(d => {
       const [label, cls] = d.state === 'uploading' ? uploadingState(d.progress)
                          : DIR_STATE[d.state] || [d.state, 'bg-gray-100 text-gray-500 border-gray-200'];
       const when = d.state === 'sent' && d.sent_at ? 'sent ' + formatLocalDT(d.sent_at)
@@ -1320,6 +1516,88 @@
     }).join('');
   }
 
+  // ── Transfer conflict ──
+  const CONFLICT_SHOWN = 5;
+  let conflictData = null, conflictAll = false;
+
+  function loadConflict() {
+    fetch(`/acquisition-runs/${RUN_UUID}/conflict-data`)
+      .then(r => r.json())
+      .then(d => { conflictData = d; renderConflict(); })
+      .catch(() => { document.getElementById('conflict-summary').textContent = 'Could not load the changed files — reload the page.'; });
+  }
+
+  function showConflict(status) {
+    const card = document.getElementById('conflict-card');
+    if (!card) return;
+    card.classList.toggle('hidden', status !== 'transfer_conflict');
+    if (status === 'transfer_conflict' && !conflictData) loadConflict();
+    if (status !== 'transfer_conflict') conflictData = null;
+  }
+
+  function conflictRow(f, deleted) {
+    const size = deleted ? `<span class="text-red-500">deleted</span>`
+               : f.size_changed ? `${fmtBytes(f.sent_size)} → ${fmtBytes(f.size)}`
+               : `<span class="text-gray-400">same size, newer time</span>`;
+    const next = deleted ? '' : `<span class="text-[10px] text-indigo-500 font-mono break-all">→ ${esc(f.next_name.split('/').pop())}</span>`;
+    return `<li class="px-3 py-1.5 flex flex-wrap items-baseline justify-between gap-x-3">
+      <span class="font-mono text-gray-700 break-all">${esc(f.path)}</span>
+      <span class="flex items-baseline gap-3 whitespace-nowrap tabular-nums text-gray-600">${size}${next}</span>
+    </li>`;
+  }
+
+  function renderConflict() {
+    const d = conflictData || {};
+    const modified = d.modified || [], deleted = d.deleted || [];
+    const total = modified.length + deleted.length;
+    const summary = document.getElementById('conflict-summary');
+    const actions = document.getElementById('conflict-actions');
+    if (d.accessible === false) {
+      summary.textContent = 'The run folder is not accessible, so the changed files cannot be listed. Check the instrument share, then reload.';
+      actions.classList.add('hidden');
+      return;
+    }
+    actions.classList.remove('hidden');
+    if (!total) {
+      summary.textContent = 'No sent file differs from the run folder any more. Choose an option to let the run continue.';
+    } else {
+      const sized = modified.filter(f => f.size_changed).length;
+      const parts = [];
+      if (modified.length) parts.push(`${modified.length} modified` + (sized === modified.length ? ' (size differs)' : sized ? ` (${sized} with a different size)` : ' (only the time changed)'));
+      if (deleted.length) parts.push(`${deleted.length} deleted`);
+      summary.textContent = `Since sending: ${parts.join(', ')}.`;
+    }
+    document.getElementById('conflict-count').textContent = total ? `${total} file${total === 1 ? '' : 's'}` : '';
+    document.getElementById('conflict-folders').innerHTML = (d.folders || []).slice(0, 6).map(f =>
+      `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium border border-amber-200 bg-amber-50 text-amber-800">
+         <span class="font-mono break-all">${esc(f.folder)}/</span><span class="tabular-nums">${f.count}</span></span>`).join('')
+      + ((d.folders || []).length > 6 ? `<span class="text-[10px] text-gray-400 self-center">+${d.folders.length - 6} more folders</span>` : '');
+    const rows = modified.map(f => conflictRow(f, false)).concat(deleted.map(f => conflictRow(f, true)));
+    const list = document.getElementById('conflict-files');
+    list.classList.toggle('hidden', !rows.length);
+    list.innerHTML = (conflictAll ? rows : rows.slice(0, CONFLICT_SHOWN)).join('');
+    const toggle = document.getElementById('conflict-toggle');
+    toggle.classList.toggle('hidden', rows.length <= CONFLICT_SHOWN);
+    toggle.textContent = conflictAll ? 'Show fewer' : `Show all ${rows.length} files`;
+    const sample = modified[0];
+    if (sample) document.getElementById('conflict-send-hint').textContent =
+      `Each changed file is sent again next to the old copy, e.g. ${sample.next_name.split('/').pop()}. The old copy stays in the TRE.`;
+  }
+
+  function confirmResolve(choice) {
+    const d = conflictData || {};
+    const n = (d.modified || []).length + (d.deleted || []).length;
+    const files = `${n} file${n === 1 ? '' : 's'}`;
+    const sample = (d.modified || [])[0];
+    const msg = choice === 'send_new_revision'
+      ? `Send ${files} again as a new revision?\n\n` + (sample ? `For example ${sample.path} is sent as ${sample.next_name}.\n` : '')
+        + 'The copies already in the TRE stay. Changed folders are sent once they have been quiet again.'
+      : `Keep the version already in the TRE for ${files}?\n\nLocal changes to these files are not sent and are ignored for the rest of this run.`;
+    return confirm(msg);
+  }
+
+  document.getElementById('conflict-toggle')?.addEventListener('click', () => { conflictAll = !conflictAll; renderConflict(); });
+
   function poll() {
     fetch('/acquisition-runs/ee257f0d-1cd7-52a1-ab5d-da809ebcb196/history-data')
       .then(r => r.json())
@@ -1335,6 +1613,7 @@
         updateStepper(data.status);
         updateActions(data.status, data.history);
         renderDirectories(data.directories, data.status);
+        showConflict(data.status);
         // track upload stall using server-side updated_at (accurate even on fresh page load)
         const stuckEl = document.getElementById('stuck-warning');
         if (stuckEl) {
@@ -1375,8 +1654,24 @@
   }
   updateProgress("completed", null);
   updateStepper("completed");
-  updateActions("completed", [{"created_at": "2026-10-27T13:28:00+00:00", "detail": null, "status": "running", "uuid": "03a12ba8-8446-551a-a5f3-33538eaa9707"}, {"created_at": "2026-10-30T13:28:00+00:00", "detail": null, "status": "running_finished", "uuid": "348e0d8c-a4a8-5108-b40a-f83241dcb157"}, {"created_at": "2026-10-30T13:29:00+00:00", "detail": null, "status": "queued", "uuid": "eab7c5e8-b671-54a0-906b-ed774a6dd6d6"}, {"created_at": "2026-10-30T13:31:00+00:00", "detail": null, "status": "checksumming", "uuid": "65e03cb3-4fd2-5361-ad5e-0c135e9e397a"}, {"created_at": "2026-10-30T13:32:00+00:00", "detail": null, "status": "queued", "uuid": "afbad408-a291-5437-af9a-3b827219ba36"}, {"created_at": "2026-10-30T13:46:00+00:00", "detail": null, "status": "moving", "uuid": "851eb809-36a1-5c40-8d03-b820a23e49f9"}, {"created_at": "2026-10-30T13:55:00+00:00", "detail": null, "status": "verifying", "uuid": "bfe434db-95b2-5e72-86bb-5a78348bc7bd"}, {"created_at": "2026-10-30T13:57:00+00:00", "detail": null, "status": "completed", "uuid": "5b23e7d6-f9df-5c2e-924e-d40291647e2b"}]);
+  updateActions("completed", [{"created_at": "2026-12-07T07:13:00+00:00", "detail": null, "status": "running", "uuid": "03a12ba8-8446-551a-a5f3-33538eaa9707"}, {"created_at": "2026-12-10T07:13:00+00:00", "detail": null, "status": "running_finished", "uuid": "348e0d8c-a4a8-5108-b40a-f83241dcb157"}, {"created_at": "2026-12-10T07:14:00+00:00", "detail": null, "status": "queued", "uuid": "eab7c5e8-b671-54a0-906b-ed774a6dd6d6"}, {"created_at": "2026-12-10T07:16:00+00:00", "detail": null, "status": "checksumming", "uuid": "65e03cb3-4fd2-5361-ad5e-0c135e9e397a"}, {"created_at": "2026-12-10T07:17:00+00:00", "detail": null, "status": "queued", "uuid": "afbad408-a291-5437-af9a-3b827219ba36"}, {"created_at": "2026-12-10T07:31:00+00:00", "detail": null, "status": "moving", "uuid": "851eb809-36a1-5c40-8d03-b820a23e49f9"}, {"created_at": "2026-12-10T07:40:00+00:00", "detail": null, "status": "verifying", "uuid": "bfe434db-95b2-5e72-86bb-5a78348bc7bd"}, {"created_at": "2026-12-10T07:42:00+00:00", "detail": null, "status": "completed", "uuid": "5b23e7d6-f9df-5c2e-924e-d40291647e2b"}]);
+  document.getElementById('directories-filters')?.addEventListener('click', e => {
+    const btn = e.target.closest('[data-dir-filter]');
+    if (btn) setDirFilter(btn.dataset.dirFilter);
+  });
+  document.getElementById('directories-prev')?.addEventListener('click', () => setDirPage(dirPage - 1));
+  document.getElementById('directories-next')?.addEventListener('click', () => setDirPage(dirPage + 1));
+  document.getElementById('dir-size-min')?.addEventListener('input', e => {
+    const v = Math.min(Number(e.target.value), dirSizeMax - 1);
+    e.target.value = v; setDirSize(v, dirSizeMax);
+  });
+  document.getElementById('dir-size-max')?.addEventListener('input', e => {
+    const v = Math.max(Number(e.target.value), dirSizeMin + 1);
+    e.target.value = v; setDirSize(dirSizeMin, v);
+  });
+  document.getElementById('dir-size-reset')?.addEventListener('click', () => setDirSize(0, DIR_SIZE_TOP));
   renderDirectories([], "completed");
+  showConflict("completed");
 
   // Scroll history to bottom on load; update fade on scroll
   scrollHistoryToBottom();
@@ -1386,7 +1681,7 @@
 
 
   // Live duration tickers for non-terminal runs
-  const startTime = new Date(asUTC("2026-10-27T13:28:00+00:00"));
+  const startTime = new Date(asUTC("2026-12-07T07:13:00+00:00"));
   function fmtDelta(sec) {
     if (sec < 60) return sec + 's';
     if (sec < 3600) { const m = Math.floor(sec/60), s = sec%60; return m+'m '+(s ? s+'s' : ''); }

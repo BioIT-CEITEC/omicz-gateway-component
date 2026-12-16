@@ -1,6 +1,8 @@
+import os
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, status, Query, HTTPException
+from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
 from schemas.runs import ShowRun
@@ -15,6 +17,9 @@ from db.repositories.runs_status_history import get_run_history, add_run_status_
 from db.models.sequencers import Sequencers
 from services.publisher import publish
 from services.tre import check_verify_status
+from services import conflict as conflict_service
+from api.deps import require_user
+from db.models.users import Users
 from core.config import settings
 
 router = APIRouter()
@@ -149,6 +154,47 @@ def retry_directory(dir_uuid: UUID, db: Session = Depends(get_db)):
     return {"detail": "Queued"}
 
 
+def _run_and_sequencer(uuid: UUID, db: Session):
+    run = get_run_by_uuid(uuid=uuid, db=db)
+    sequencer = db.query(Sequencers).filter(Sequencers.uuid == run.sequencer_uuid).first()
+    if not sequencer:
+        raise HTTPException(status_code=404, detail="Sequencer not found")
+    return run, sequencer
+
+
+@router.get("/{uuid}/conflict")
+def get_conflict(uuid: UUID, db: Session = Depends(get_db)):
+    """
+    Sent files of this run that changed or were deleted since they were sent (compared live).
+    Only meaningful in transfer_conflict; any other status returns empty lists.
+    """
+    run, sequencer = _run_and_sequencer(uuid, db)
+    if run.status != "transfer_conflict":
+        return {"status": run.status, "accessible": True, "modified": [], "deleted": [], "folders": []}
+    return {"status": run.status, **conflict_service.changed_files(run, sequencer, db)}
+
+
+class ResolveConflict(BaseModel):
+    choice: str   # send_new_revision | keep_tre_version
+
+
+@router.post("/{uuid}/conflict/resolve", status_code=status.HTTP_202_ACCEPTED)
+def resolve_conflict(uuid: UUID, body: ResolveConflict, db: Session = Depends(get_db), user: Users = Depends(require_user)):
+    """Apply a person's choice to a run in transfer_conflict; the run then continues on its own."""
+    run, sequencer = _run_and_sequencer(uuid, db)
+    if run.status != "transfer_conflict":
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=f"Cannot resolve: run is '{run.status}'")
+    if body.choice not in conflict_service.CHOICES:
+        raise HTTPException(status_code=422, detail=f"choice must be one of {', '.join(conflict_service.CHOICES)}")
+    if not os.path.isdir(os.path.join(sequencer.location, run.name)):
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Run folder is not accessible — cannot compare the files")
+    by = " ".join(p for p in (user.first_name, user.last_name) if p) or user.username
+    detail, event = conflict_service.resolve(run, sequencer, db, body.choice, by=by)
+    if event:
+        publish(event, run.name, run.sequencer_uuid)
+    return {"detail": detail, "status": run.status}
+
+
 @router.get("/{uuid}/verify-check")
 def verify_check(uuid: UUID, db: Session = Depends(get_db)):
     """
@@ -188,9 +234,8 @@ def start_upload(uuid: UUID, db: Session = Depends(get_db)):
     Sets status to 'queued' immediately so the UI reflects the pending state.
     """
     run = get_run_by_uuid(uuid=uuid, db=db)
-    # transfer_conflict: a person has checked the changed directory and chooses to finalize anyway —
-    # changed files are re-hashed, so the manifest matches the disk; the TRE check decides the outcome
-    if run.status not in ("running_finished", "move_failed", "verify_failed", "failed", "transfer_conflict"):
+    # transfer_conflict is resolved with POST /{uuid}/conflict/resolve, not here
+    if run.status not in ("running_finished", "move_failed", "verify_failed", "failed"):
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
             detail=f"Cannot start upload: run is '{run.status}'"

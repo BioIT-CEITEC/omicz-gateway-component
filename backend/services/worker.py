@@ -186,6 +186,8 @@ def record_digests(run_uuid, digests: dict[str, tuple[int, int, str]], db):
     existing = {f.rel_path: f for f in db.query(RunFiles).filter(RunFiles.run_uuid == run_uuid).all()}
     for rel, (size, mtime_ns, sha) in digests.items():
         f = existing.get(rel)
+        if f is not None and f.kept:
+            continue   # the TRE copy was kept on purpose — its sent digest stays
         if f is None:
             db.add(RunFiles(run_uuid=run_uuid, rel_path=rel, size=size, mtime_ns=mtime_ns, sha256=sha, uploaded=False))
         elif (f.size, f.mtime_ns, f.sha256) != (size, mtime_ns, sha):
@@ -288,7 +290,9 @@ def handle_run_directory_upload_requested(name: str, sequencer_uuid, directory: 
         if modified or deleted:
             raise DirectoryConflict(dir_stability.conflict_detail(directory, modified, deleted))
 
-        pending = sorted(rel for rel in current if rel not in uploaded)
+        kept    = dir_stability.kept_files(run.uuid, db, directory)
+        revs    = dir_stability.revisions(run.uuid, db)
+        pending = sorted(rel for rel in current if rel not in uploaded and rel not in kept)
         logger.info(f"[dir upload] {name}/{directory}: {len(pending)} file(s) to send, {len(uploaded)} already sent")
 
         # each file is hashed before it is sent, and the upload starts on it right away, so the network
@@ -314,7 +318,7 @@ def handle_run_directory_upload_requested(name: str, sequencer_uuid, directory: 
         try:
             if pending:
                 upload_file_list(
-                    [(p, os.path.join(name, rel)) for p, rel in zip(paths, pending)],
+                    [(p, os.path.join(name, dir_stability.revision_path(rel, revs.get(rel, 1)))) for p, rel in zip(paths, pending)],
                     sequencer.slug,
                     on_progress=progress.upload,
                     on_file_done=_record,
@@ -478,7 +482,8 @@ def handle_run_checksum_requested(name: str, sequencer_uuid):
         digests = {}
         checksum_path = create_checksum_file(run_name=name, sequencer_location=sequencer.location, exclusions=sequencer.exclusions or [], on_progress=_make_progress_callback(run.uuid), known_digests=known,
                                              on_digest=lambda rel, size, mtime_ns, sha: digests.__setitem__(rel, (size, mtime_ns, sha)),
-                                             out_dir=manifest_dir(sequencer.location, sequencer.slug, name))
+                                             out_dir=manifest_dir(sequencer.location, sequencer.slug, name),
+                                             fixed_digests=dir_stability.kept_files(run.uuid, db))
         record_digests(run.uuid, digests, db)
 
         # checksumming done — store filename in DB, set queued, clear progress
@@ -512,8 +517,9 @@ def _bytes_left_to_send(run_uuid, run_folder: str, exclusions: list[str], checks
     a retry reuses an existing .CHECKSUM and reports no files.
     """
     sent    = dir_stability.uploaded_files(run_uuid, db)
+    kept    = dir_stability.kept_files(run_uuid, db)
     current = dir_stability.scan_tree(run_folder, exclusions)
-    left    = sum(size for rel, (size, mtime_ns) in current.items() if sent.get(rel) != (size, mtime_ns))
+    left    = sum(size for rel, (size, mtime_ns) in current.items() if rel not in kept and sent.get(rel) != (size, mtime_ns))
     return left + os.path.getsize(checksum_path)
 
 
@@ -577,7 +583,8 @@ def handle_run_upload_requested(name: str, sequencer_uuid):
             raise RuntimeError(f"Checksum file '{run.checksum_file}' not found — use Retry to create it again")
         send_to_tre(run_name=name, sequencer_location=sequencer.location, sequencer_slug=sequencer.slug, exclusions=sequencer.exclusions or [], on_progress=_make_progress_callback(run.uuid, show_files=True), already_uploaded=already,
                     on_file_done=lambda local_path, _rel: mark_uploaded(run.uuid, os.path.relpath(local_path, run_folder).replace(os.sep, "/"), db),
-                    should_stop=_make_stop_check(run.uuid), manifest_path=manifest)
+                    should_stop=_make_stop_check(run.uuid), manifest_path=manifest,
+                    revisions=dir_stability.revisions(run.uuid, db), skip=set(dir_stability.kept_files(run.uuid, db)))
         logger.info(f"run folder uploaded to S3 for run '{name}'")
 
     except UploadCancelled:
@@ -653,7 +660,8 @@ def handle_run_rechecksum_requested(name: str, sequencer_uuid):
         digests = {}
         checksum_path = create_checksum_file(run_name=name, sequencer_location=sequencer.location, exclusions=sequencer.exclusions or [], on_progress=_make_progress_callback(run.uuid),
                                              on_digest=lambda rel, size, mtime_ns, sha: digests.__setitem__(rel, (size, mtime_ns, sha)),
-                                             out_dir=manifest_dir(sequencer.location, sequencer.slug, name))
+                                             out_dir=manifest_dir(sequencer.location, sequencer.slug, name),
+                                             fixed_digests=dir_stability.kept_files(run.uuid, db))
         record_digests(run.uuid, digests, db)
 
         # checksumming done — store filename in DB, set queued, clear progress

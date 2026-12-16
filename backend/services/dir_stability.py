@@ -18,7 +18,10 @@ digests of files that were already sent.
 
 The S3 proxy refuses overwrites, so a file that is modified or deleted after
 it was sent cannot be fixed by re-sending. That directory is marked
-"conflict" and the run goes to "transfer_conflict" until a person acts.
+"conflict" and the run goes to "transfer_conflict" until a person acts
+(services/conflict.py): send the changed files again as a new revision under
+a new name (<name>.rev2.<ext>, see revision_path), or keep the version that
+is already in the TRE.
 New files appearing in an already-sent directory are not a conflict: the
 directory goes back to "waiting" and only the new files are sent later.
 """
@@ -41,7 +44,7 @@ CONFLICT  = "conflict"
 
 RUN_CONFLICT_STATUS = "transfer_conflict"
 
-_MAX_FILES_IN_DETAIL = 20
+_MAX_FILES_IN_DETAIL = 5
 
 
 def _is_checksum_file(name: str) -> bool:
@@ -108,15 +111,40 @@ def diff_uploaded(current: dict[str, tuple[int, int]], uploaded: dict[str, tuple
     return modified, deleted
 
 
+def revision_path(rel: str, revision: int) -> str:
+    """
+    Name a file is sent under. Revision 1 is the file's own name; a later revision gets
+    ".rev<N>" before the first dot of the file name, so it sits next to the earlier copy:
+        Alignment/L1R01C01S1.aln, 2 → Alignment/L1R01C01S1.rev2.aln
+        reads/R1.fastq.gz, 3        → reads/R1.rev3.fastq.gz
+        RunInfo, 2                  → RunInfo.rev2
+    """
+    if not revision or revision <= 1:
+        return rel
+    head, sep, name = rel.rpartition("/")
+    stem, dot, ext = name.partition(".")
+    if not stem:   # ".hidden" — no stem to put the suffix after
+        stem, dot, ext = name, "", ""
+    return f"{head}{sep}{stem}.rev{revision}{dot}{ext}"
+
+
+def _file_list(label: str, files: list[str]) -> str:
+    shown = ", ".join(files[:_MAX_FILES_IN_DETAIL])
+    more  = len(files) - _MAX_FILES_IN_DETAIL
+    return f"{label} ({len(files)}): {shown}" + (f" … and {more} more" if more > 0 else "")
+
+
+_RESOLVE_HINT = ("Uploaded files cannot be overwritten in the TRE. On the run page, send the changed files "
+                 "as a new revision, or keep the version that is already in the TRE.")
+
+
 def conflict_detail(directory: str, modified: list[str], deleted: list[str]) -> str:
     lines = [f"Directory '{directory}' changed after it was sent to the TRE."]
     if modified:
-        lines.append(f"Modified ({len(modified)}): " + ", ".join(modified[:_MAX_FILES_IN_DETAIL])
-                     + (" …" if len(modified) > _MAX_FILES_IN_DETAIL else ""))
+        lines.append(_file_list("Modified", modified))
     if deleted:
-        lines.append(f"Deleted ({len(deleted)}): " + ", ".join(deleted[:_MAX_FILES_IN_DETAIL])
-                     + (" …" if len(deleted) > _MAX_FILES_IN_DETAIL else ""))
-    lines.append("Uploaded objects cannot be overwritten. Check the instrument output and contact the TRE administrator.")
+        lines.append(_file_list("Deleted", deleted))
+    lines.append(_RESOLVE_HINT)
     return "\n".join(lines)
 
 
@@ -124,14 +152,10 @@ def run_conflict_detail(modified: list[str], deleted: list[str]) -> str:
     """Run-level counterpart of conflict_detail: sent files that changed, found when the run finishes."""
     lines = ["Files changed after they were sent to the TRE."]
     if modified:
-        lines.append(f"Modified ({len(modified)}): " + ", ".join(modified[:_MAX_FILES_IN_DETAIL])
-                     + (" …" if len(modified) > _MAX_FILES_IN_DETAIL else ""))
+        lines.append(_file_list("Modified", modified))
     if deleted:
-        lines.append(f"Deleted ({len(deleted)}): " + ", ".join(deleted[:_MAX_FILES_IN_DETAIL])
-                     + (" …" if len(deleted) > _MAX_FILES_IN_DETAIL else ""))
-    lines.append("Uploaded objects cannot be overwritten, so the TRE still holds the earlier version and would reject a new manifest "
-                 "that includes the changed content. If only the modification time changed, \"Send to TRE\" finishes the transfer. "
-                 "If the content changed, contact the TRE administrator.")
+        lines.append(_file_list("Deleted", deleted))
+    lines.append(_RESOLVE_HINT)
     return "\n".join(lines)
 
 
@@ -146,12 +170,31 @@ def list_top_level_dirs(run_folder: str, exclusions: list[str]) -> list[str]:
 
 
 def uploaded_files(run_uuid, db, directory: str | None = None) -> dict[str, tuple[int, int]]:
-    """{rel_path: (size, mtime_ns)} of uploaded files for a run, optionally limited to one top-level directory."""
+    """
+    {rel_path: (size, mtime_ns)} of uploaded files for a run, optionally limited to one top-level directory.
+    Kept files (the TRE version was kept on purpose) are left out: their local changes are no conflict.
+    """
     from db.models.run_files import RunFiles
-    q = db.query(RunFiles).filter(RunFiles.run_uuid == run_uuid, RunFiles.uploaded == True)
+    q = db.query(RunFiles).filter(RunFiles.run_uuid == run_uuid, RunFiles.uploaded == True, RunFiles.kept == False)
     if directory is not None:
         q = q.filter(RunFiles.rel_path.startswith(f"{directory}/", autoescape=True))
     return {f.rel_path: (f.size, f.mtime_ns) for f in q.all()}
+
+
+def kept_files(run_uuid, db, directory: str | None = None) -> dict[str, str]:
+    """{rel_path: sha256} of files whose TRE version was kept: never sent again, listed with the sent digest."""
+    from db.models.run_files import RunFiles
+    q = db.query(RunFiles).filter(RunFiles.run_uuid == run_uuid, RunFiles.kept == True)
+    if directory is not None:
+        q = q.filter(RunFiles.rel_path.startswith(f"{directory}/", autoescape=True))
+    return {f.rel_path: f.sha256 for f in q.all()}
+
+
+def revisions(run_uuid, db) -> dict[str, int]:
+    """{rel_path: revision} of files that are sent under a revision name (revision above 1)."""
+    from db.models.run_files import RunFiles
+    rows = db.query(RunFiles.rel_path, RunFiles.revision).filter(RunFiles.run_uuid == run_uuid, RunFiles.revision > 1).all()
+    return {rel: rev for rel, rev in rows}
 
 
 def known_digests(run_uuid, db) -> dict[str, tuple[int, int, str]]:

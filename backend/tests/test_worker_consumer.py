@@ -240,10 +240,12 @@ def _run_folder(tmp_path):
 def test_bytes_left_counts_unsent_files_and_the_manifest(tmp_path, monkeypatch):
     run, manifest, sent = _run_folder(tmp_path)
     monkeypatch.setattr(worker.dir_stability, "uploaded_files", lambda run_uuid, db: sent)
+    monkeypatch.setattr(worker.dir_stability, "kept_files", lambda run_uuid, db: {})
     # Data/ went early (directory stability): only RunInfo.xml and the .CHECKSUM are left
     assert worker._bytes_left_to_send("u", str(run), [], str(manifest), None) == 4 + 65
     # nothing sent yet (signal rule, or a retry that reused the .CHECKSUM): everything is left
     monkeypatch.setattr(worker.dir_stability, "uploaded_files", lambda run_uuid, db: {})
+    monkeypatch.setattr(worker.dir_stability, "kept_files", lambda run_uuid, db: {})
     assert worker._bytes_left_to_send("u", str(run), [], str(manifest), None) == 5000 + 4 + 65
 
 
@@ -255,6 +257,7 @@ def test_bytes_left_counts_unsent_files_and_the_manifest(tmp_path, monkeypatch):
 def test_after_checksum_small_leftovers_skip_the_upload_queue(tmp_path, monkeypatch, limit_mb, sent_early, expect):
     run, manifest, sent = _run_folder(tmp_path)
     monkeypatch.setattr(worker.dir_stability, "uploaded_files", lambda run_uuid, db: sent if sent_early else {})
+    monkeypatch.setattr(worker.dir_stability, "kept_files", lambda run_uuid, db: {})
     monkeypatch.setattr(worker, "get_setting_int", lambda key, default: limit_mb if key == "upload_fast_lane_mb" else default)
     calls = []
     monkeypatch.setattr(worker, "handle_run_upload_requested", lambda name, seq: calls.append("now"))
@@ -267,6 +270,7 @@ def test_after_checksum_small_leftovers_skip_the_upload_queue(tmp_path, monkeypa
 def test_after_checksum_large_upload_waits_for_a_slot(tmp_path, monkeypatch):
     run, manifest, _ = _run_folder(tmp_path)
     monkeypatch.setattr(worker.dir_stability, "uploaded_files", lambda run_uuid, db: {})
+    monkeypatch.setattr(worker.dir_stability, "kept_files", lambda run_uuid, db: {})
     monkeypatch.setattr(worker, "_bytes_left_to_send", lambda *a: 10 * 1024 ** 4)   # 10 TB
     monkeypatch.setattr(worker, "get_setting_int", lambda key, default: 1024 if key == "upload_fast_lane_mb" else default)
     calls = []

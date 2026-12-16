@@ -2,7 +2,7 @@ import os
 import httpx
 import backend_api
 from datetime import datetime
-from fastapi import APIRouter, Request, Query
+from fastapi import APIRouter, Request, Query, Form
 from fastapi.responses import RedirectResponse
 from routers.settings import get_setting_value
 
@@ -156,6 +156,19 @@ def cancel_upload(request: Request, uuid: str):
 @router.post("/{uuid}/recheck")
 def recheck_run(request: Request, uuid: str):
     backend_api.post(f"{BACKEND_URL}/runs/{uuid}/recheck")
+    return RedirectResponse(url=f"/acquisition-runs/{uuid}", status_code=303)
+
+
+# ── TRANSFER CONFLICT: files that changed after they were sent
+@router.get("/{uuid}/conflict-data")
+def conflict_data(uuid: str):
+    res = backend_api.get(f"{BACKEND_URL}/runs/{uuid}/conflict")
+    return safe_json(res, fallback={"accessible": False, "modified": [], "deleted": [], "folders": []})
+
+
+@router.post("/{uuid}/conflict/resolve")
+def resolve_conflict(request: Request, uuid: str, choice: str = Form(...)):
+    backend_api.post(f"{BACKEND_URL}/runs/{uuid}/conflict/resolve", json={"choice": choice})
     return RedirectResponse(url=f"/acquisition-runs/{uuid}", status_code=303)
 
 

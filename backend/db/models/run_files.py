@@ -10,6 +10,12 @@ class RunFiles(Base):
     (size, mtime_ns) is the file state at hashing time — it lets finalization
     reuse the digest instead of re-hashing, skip the re-upload, and lets the
     watcher detect files that changed after they were sent.
+
+    The S3 proxy refuses overwrites. When a sent file changes and a person chooses
+    "send changed files as a new revision", revision goes up and the file is sent again
+    as <name>.rev<N>.<ext> (see dir_stability.revision_path). When they choose "keep the
+    version in the TRE", kept is set: (size, mtime_ns, sha256) stay those of the sent copy,
+    later local changes are ignored and the manifest lists the sent digest.
     """
     __tablename__ = "run_files"
     __table_args__ = (UniqueConstraint("run_uuid", "rel_path", name="uq_run_files_run_path"),)
@@ -21,3 +27,5 @@ class RunFiles(Base):
     mtime_ns = Column(BigInteger, nullable=False)
     sha256   = Column(String(64), nullable=False)
     uploaded = Column(Boolean, nullable=False, default=False, server_default="false")
+    revision = Column(Integer, nullable=False, default=1, server_default="1")
+    kept     = Column(Boolean, nullable=False, default=False, server_default="false")

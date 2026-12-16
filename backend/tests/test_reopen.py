@@ -209,7 +209,7 @@ def test_modified_sent_file_stops_the_run_for_a_person(finishing):
     assert finishing.run.status == "transfer_conflict"
     assert finishing.sent == []
     entry = finishing.db.query(RunsStatusHistory).filter_by(run_uuid=finishing.run.uuid, status="transfer_conflict").one()
-    assert "SAMPLE_1/reads.fastq" in entry.detail and "contact the TRE administrator" in entry.detail
+    assert "SAMPLE_1/reads.fastq" in entry.detail and "new revision" in entry.detail
 
 
 def test_deleted_sent_file_stops_the_run_too(finishing):

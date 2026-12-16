@@ -1,0 +1,1 @@
+{"status": "transfer_conflict", "accessible": true, "modified": [{"path": "pod5/PAW41419_1b7e9a0c_0.pod5", "sent_size": 217800000, "size": 219400000, "size_changed": true, "revision": 1, "next_name": "pod5/PAW41419_1b7e9a0c_0.rev2.pod5"}], "deleted": [], "folders": [{"folder": "pod5", "count": 1}]}

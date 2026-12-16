@@ -353,6 +353,7 @@ Go to **Instruments → Create**.
 | **Status** | **Active** watches the folder. **Inactive** stops watching it within a minute; runs already sent or queued are not affected | Active |
 | **Transfer to TRE** | **Auto**: upload as soon as a run is complete. **Manual**: wait until you click **Transfer to TRE** on the run page | Manual for the first run |
 | **Exclusions** | Files, folders or patterns to skip during upload *(optional)* | `Thumbnail_Images`, `*.png` |
+| **Run folders** | **Each folder is a run** (default), or **Runs are one level down** for instruments that write `<serial>/<run>/`. Then each run is sent and checked by the TRE on its own, its name keeps the serial folder (`VR264401/20261214_…`), and so does its S3 path. Exclusions also skip folders then | Each folder is a run |
 
 **Location is not a path on your computer.** It is the right side of the volume line from Step 2:
 
@@ -362,6 +363,15 @@ Go to **Instruments → Create**.
 ```
 
 If you enter a path that is not mounted, the instrument is marked **inaccessible** in the **Instruments** list.
+
+**Switching an existing instrument to "Runs are one level down".** Do not change the field in the UI when the instrument already has runs: the old runs would stay, and the new ones would not know which files were sent. Run the split script on the server instead. It sets the field and turns each folder of an old run into its own run, keeping the record of files already sent (S3 paths do not change, so nothing is sent again). It only shows what it would do until you add `--apply`:
+
+```bash
+docker exec fastapi_gateway_backend python -m scripts.split_nested_runs --instrument Vitari
+docker exec fastapi_gateway_backend python -m scripts.split_nested_runs --instrument Vitari --apply
+```
+
+Run it when nothing of that instrument is uploading.
 
 > After saving, the watcher picks up the instrument within 60 seconds. Run folders that are already in the folder are added as well, and with **Auto** the complete ones are sent too. If the folder holds old runs you do not want to send, start with **Manual**.
 

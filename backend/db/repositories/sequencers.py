@@ -18,6 +18,7 @@ def create_new_sequencer(sequencer: SequencerCreate, db: Session):
         status=sequencer.status,
         sent_to_tre=sequencer.sent_to_tre,
         exclusions=sequencer.exclusions,
+        run_depth=sequencer.run_depth,
     )
     try:
         db.add(sequencer)
@@ -71,6 +72,8 @@ def update_sequencer(uuid: UUID, sequencer: SequencerUpdate, db: Session):
         existing.sent_to_tre = sequencer.sent_to_tre
     if sequencer.exclusions is not None:
         existing.exclusions = sequencer.exclusions
+    if sequencer.run_depth is not None:
+        existing.run_depth = sequencer.run_depth
     try:
         db.commit()
         db.refresh(existing)

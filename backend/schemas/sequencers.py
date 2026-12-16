@@ -20,6 +20,7 @@ class SequencerCreate(BaseModel):
     status: str = Field(default="active", examples=["active"])
     sent_to_tre: Literal["auto", "manual"] = "manual"
     exclusions: list[str] = []
+    run_depth: Literal[1, 2] = 1
 
     @model_validator(mode="after")
     def set_slug(self) -> "SequencerCreate":
@@ -37,6 +38,7 @@ class SequencerUpdate(BaseModel):
     status: str | None = Field(default=None, examples=["active"])
     sent_to_tre: Literal["auto", "manual"] | None = None
     exclusions: list[str] | None = None
+    run_depth: Literal[1, 2] | None = None
 
     @model_validator(mode="after")
     def regenerate_slug(self) -> "SequencerUpdate":
@@ -56,6 +58,7 @@ class ShowSequencer(BaseModel):
     status: str
     sent_to_tre: str
     exclusions: list[str] | None = None
+    run_depth: int = 1
     created_at: datetime
     updated_at: datetime
 

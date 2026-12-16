@@ -190,6 +190,36 @@ def kept_files(run_uuid, db, directory: str | None = None) -> dict[str, str]:
     return {f.rel_path: f.sha256 for f in q.all()}
 
 
+def manifest_inputs(run_uuid, db) -> dict:
+    """
+    What the next manifest must take from run_files, as create_checksum_file keyword arguments:
+      fixed_digests  kept files the TRE has not confirmed yet — listed with the digest that was sent
+      skip_files     files the TRE confirmed (they left its inbox) — not listed again
+      extra_digests  earlier copies of files sent again as a new revision — still in the inbox
+    """
+    from db.models.run_files import RunFiles
+    fixed, skip, extra = {}, {}, []
+    for f in db.query(RunFiles).filter(RunFiles.run_uuid == run_uuid).all():
+        if f.confirmed:
+            skip[f.rel_path] = None if f.kept else (f.size, f.mtime_ns)
+            continue
+        if f.kept:
+            fixed[f.rel_path] = f.sha256
+        if f.replaced_sha256:
+            extra += [h for h in f.replaced_sha256.split() if h]
+    return {"fixed_digests": fixed, "skip_files": skip, "extra_digests": extra}
+
+
+def mark_confirmed(run_uuid, db) -> int:
+    """The TRE confirmed the run: every sent file (and its earlier copies) has left the inbox."""
+    from db.models.run_files import RunFiles
+    rows = db.query(RunFiles).filter(RunFiles.run_uuid == run_uuid, RunFiles.uploaded == True).all()
+    for f in rows:
+        f.confirmed, f.replaced_sha256 = True, None
+    db.commit()
+    return len(rows)
+
+
 def revisions(run_uuid, db) -> dict[str, int]:
     """{rel_path: revision} of files that are sent under a revision name (revision above 1)."""
     from db.models.run_files import RunFiles

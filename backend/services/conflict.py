@@ -89,8 +89,13 @@ def resolve(run, sequencer, db, choice: str, by: str | None = None, now: datetim
 
     for f in rows:
         if choice == SEND_NEW_REVISION:
-            f.revision = (f.revision or 1) + 1
-            f.uploaded = False
+            # the old copy stays in the TRE inbox until the run is confirmed, so the manifest must
+            # list its digest too (the TRE fails a folder with an object whose hash is not listed)
+            if f.uploaded and not f.confirmed:
+                f.replaced_sha256 = "\n".join(filter(None, [f.replaced_sha256, f.sha256]))
+            f.revision  = (f.revision or 1) + 1
+            f.uploaded  = False
+            f.confirmed = False
         else:
             f.kept = True
 

@@ -159,6 +159,61 @@ def run_conflict_detail(modified: list[str], deleted: list[str]) -> str:
     return "\n".join(lines)
 
 
+def root_files(run, sequencer, db) -> dict:
+    """
+    Files directly in the run folder (not inside a top-level directory), for the run page.
+    Directory stability sends directories early, but these only at finalization.
+    Only the top level is listed — no walk through the directories.
+    Each file: {"name", "size", "state"} with state sent | changed (sent, then modified) | waiting.
+    The group state: changed if any file changed, sent if every file is sent, otherwise waiting.
+    """
+    from db.models.run_files import RunFiles
+
+    run_folder = os.path.join(sequencer.location, run.name)
+    empty = {"accessible": False, "state": None, "count": 0, "sent_count": 0, "total_bytes": 0, "files": []}
+    if not os.path.isdir(run_folder):
+        return empty
+
+    rules = BUILTIN_EXCLUSIONS + (sequencer.exclusions or [])
+    current: dict[str, tuple[int, int]] = {}
+    try:
+        for entry in os.scandir(run_folder):
+            if not entry.is_file() or _is_checksum_file(entry.name) or _is_excluded(entry.name, rules):
+                continue
+            try:
+                st = entry.stat()
+            except OSError:
+                continue
+            current[entry.name] = (st.st_size, st.st_mtime_ns)
+    except OSError:
+        return empty
+
+    rows = {f.rel_path: f for f in db.query(RunFiles).filter(RunFiles.run_uuid == run.uuid,
+                                                              RunFiles.rel_path.in_(list(current))).all()} if current else {}
+    files = []
+    for name in sorted(current):
+        size, mtime_ns = current[name]
+        f = rows.get(name)
+        if f is None or not f.uploaded:
+            state = "waiting"
+        elif not f.kept and (f.size, f.mtime_ns) != (size, mtime_ns):
+            state = "changed"
+        else:
+            state = "sent"
+        files.append({"name": name, "size": size, "state": state})
+
+    states = {f["state"] for f in files}
+    group  = "changed" if "changed" in states else "sent" if files and states == {"sent"} else "waiting" if files else None
+    return {
+        "accessible":  True,
+        "state":       group,
+        "count":       len(files),
+        "sent_count":  sum(1 for f in files if f["state"] == "sent"),
+        "total_bytes": sum(f["size"] for f in files),
+        "files":       files,
+    }
+
+
 def list_top_level_dirs(run_folder: str, exclusions: list[str]) -> list[str]:
     """Top-level directory names of a run (includes empty ones), minus hidden/excluded names."""
     all_exclusions = BUILTIN_EXCLUSIONS + (exclusions or [])

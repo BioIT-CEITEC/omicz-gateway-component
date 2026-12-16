@@ -94,6 +94,14 @@ def list_runs(request: Request, skip: int = 0, limit: int | None = None, status:
     })
 
 
+def _root_files(uuid: str, directories: list) -> dict | None:
+    """Files directly in the run folder — only for runs with directories (directory stability)."""
+    if not directories:
+        return None
+    data = safe_json(backend_api.get(f"{BACKEND_URL}/runs/{uuid}/root-files"), fallback=None)
+    return data if isinstance(data, dict) and data.get("count") else None
+
+
 # ── DETAIL
 @router.get("/{uuid}")
 def detail_run(request: Request, uuid: str):
@@ -108,6 +116,7 @@ def detail_run(request: Request, uuid: str):
         "run": run,
         "history": history,
         "directories": directories,
+        "root_files": _root_files(uuid, directories),
         "duration": _fmt_duration(run),
         "sequencing_duration": _fmt_sequencing_duration(run, history),
         "active_refresh": get_setting_value("active_refresh_interval", 5),
@@ -123,7 +132,8 @@ def history_data(uuid: str):
     run     = safe_json(run_res,     fallback={})
     history = safe_json(history_res, fallback=[])
     directories = safe_json(backend_api.get(f"{BACKEND_URL}/runs/{uuid}/directories"), fallback=[])
-    return {"status": run.get("status"), "progress": run.get("progress"), "progress_updated_at": run.get("updated_at"), "history": history, "directories": directories}
+    return {"status": run.get("status"), "progress": run.get("progress"), "progress_updated_at": run.get("updated_at"), "history": history,
+            "directories": directories, "root_files": _root_files(uuid, directories)}
 
 
 # ── QUEUE

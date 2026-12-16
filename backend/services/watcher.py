@@ -16,7 +16,7 @@ from db.models.sequencers import Sequencers
 from db.models.runs import Runs
 from db.models.runs_status_history import RunsStatusHistory
 from services.publisher import publish
-from services import dir_stability, reopen
+from services import dir_stability, reopen, run_layout
 from core.logger import get_logger
 from db.repositories.settings import get_setting_int
 
@@ -77,6 +77,9 @@ class RunEventHandler(FileSystemEventHandler):
         parts    = relative.split(os.sep)
 
         if len(parts) != 1:
+            return
+        if (getattr(self.sequencer, "run_depth", 1) or 1) > 1:
+            # runs are one level down — the periodic run scan finds them (run_scan_interval)
             return
 
         run_name = parts[0]
@@ -208,12 +211,8 @@ def scan_existing_runs(sequencer):
         skipped = 0
         to_complete = []
 
-        for entry in os.scandir(location):
-            # only interested in subdirectories (run folders)
-            if not entry.is_dir():
-                continue
-
-            run_name = entry.name
+        # run folders: every folder in the location, or one level down (run_depth 2, see run_layout)
+        for run_name in run_layout.list_runs(location, getattr(sequencer, "run_depth", 1), sequencer.exclusions):
 
             # check if this run is already in the DB
             existing = (

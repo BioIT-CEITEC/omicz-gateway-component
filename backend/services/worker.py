@@ -483,7 +483,7 @@ def handle_run_checksum_requested(name: str, sequencer_uuid):
         checksum_path = create_checksum_file(run_name=name, sequencer_location=sequencer.location, exclusions=sequencer.exclusions or [], on_progress=_make_progress_callback(run.uuid), known_digests=known,
                                              on_digest=lambda rel, size, mtime_ns, sha: digests.__setitem__(rel, (size, mtime_ns, sha)),
                                              out_dir=manifest_dir(sequencer.location, sequencer.slug, name),
-                                             fixed_digests=dir_stability.kept_files(run.uuid, db))
+                                             **dir_stability.manifest_inputs(run.uuid, db))
         record_digests(run.uuid, digests, db)
 
         # checksumming done — store filename in DB, set queued, clear progress
@@ -661,7 +661,7 @@ def handle_run_rechecksum_requested(name: str, sequencer_uuid):
         checksum_path = create_checksum_file(run_name=name, sequencer_location=sequencer.location, exclusions=sequencer.exclusions or [], on_progress=_make_progress_callback(run.uuid),
                                              on_digest=lambda rel, size, mtime_ns, sha: digests.__setitem__(rel, (size, mtime_ns, sha)),
                                              out_dir=manifest_dir(sequencer.location, sequencer.slug, name),
-                                             fixed_digests=dir_stability.kept_files(run.uuid, db))
+                                             **dir_stability.manifest_inputs(run.uuid, db))
         record_digests(run.uuid, digests, db)
 
         # checksumming done — store filename in DB, set queued, clear progress
@@ -727,6 +727,9 @@ def _finish_verification(run, db, new_status: str, detail: str | None = None):
         return
     run.status = new_status
     db.commit()
+    if new_status == "completed":
+        # the TRE moved everything it checked out of its inbox — a later manifest must not list it
+        dir_stability.mark_confirmed(run.uuid, db)
     add_run_status_history(run_uuid=run.uuid, status=new_status, db=db, detail=detail)
     log = logger.info if new_status == "completed" else logger.warning
     log(f"[verifier] '{run.name}' → {new_status}" + (f": {detail}" if detail else ""))

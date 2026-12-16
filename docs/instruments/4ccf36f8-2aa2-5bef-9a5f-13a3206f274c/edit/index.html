@@ -470,6 +470,21 @@
 
   
   <div class="bg-white rounded-xl border border-gray-100 px-5 py-4">
+    <label for="run_depth" class="block text-[11px] font-semibold text-gray-400 uppercase tracking-wide mb-1">Run folders</label>
+    <p class="text-xs text-gray-400 mb-3">Where the runs are inside the output path. "One level down" is for instruments that write
+      <span class="font-mono">&lt;serial&gt;/&lt;run&gt;/</span>: each run is sent and checked on its own, and the S3 path keeps the serial folder.
+      Exclusions then also skip folders (e.g. <span class="font-mono">lost+found</span>, <span class="font-mono">*_FS1</span>).</p>
+    <select id="run_depth" name="run_depth"
+            class="w-full sm:w-auto px-3 py-2 text-sm border border-gray-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-[#0C2461]/20 focus:border-[#0C2461]">
+      <option value="1" selected>Each folder is a run (output/&lt;run&gt;/)</option>
+      <option value="2" >Runs are one level down (output/&lt;serial&gt;/&lt;run&gt;/)</option>
+    </select>
+    <p class="text-[11px] text-amber-600 mt-2">Changing this for an instrument that already has runs: use
+      <span class="font-mono">python -m scripts.split_nested_runs</span> instead (see the README), so files already sent are not sent again.</p>
+  </div>
+
+  
+  <div class="bg-white rounded-xl border border-gray-100 px-5 py-4">
     <label class="block text-[11px] font-semibold text-gray-400 uppercase tracking-wide mb-1">Exclusions</label>
     <p class="text-xs text-gray-400 mb-3">Files, folders, or glob patterns to skip during upload (e.g. <span class="font-mono">*.png</span>, <span class="font-mono">thumbnails</span>)</p>
     <div id="exclusions-list" class="space-y-2"></div>

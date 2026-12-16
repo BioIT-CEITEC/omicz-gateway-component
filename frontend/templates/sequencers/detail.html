@@ -55,7 +55,7 @@
   </div>
 
   {# Row 2: three columns #}
-  <div class="grid grid-cols-1 sm:grid-cols-3 sm:divide-x divide-gray-50">
+  <div class="grid grid-cols-1 {% if (sequencer.run_depth or 1) == 2 %}sm:grid-cols-4{% else %}sm:grid-cols-3{% endif %} sm:divide-x divide-gray-50">
     <div class="px-6 py-4">
       <p class="text-[11px] text-gray-400 font-semibold uppercase tracking-wide mb-1.5">{{ lang.instrument_model }}</p>
       <p class="text-sm text-gray-800 font-medium">{{ type_name or '—' }}</p>
@@ -78,6 +78,12 @@
       </span>
       {% endif %}
     </div>
+    {% if (sequencer.run_depth or 1) == 2 %}
+    <div class="px-6 py-4">
+      <p class="text-[11px] text-gray-400 font-semibold uppercase tracking-wide mb-1.5">Run folders</p>
+      <p class="text-sm text-gray-800 font-medium">One level down <span class="font-mono text-xs text-gray-400">&lt;serial&gt;/&lt;run&gt;</span></p>
+    </div>
+    {% endif %}
     <div class="px-6 py-4">
       <p class="text-[11px] text-gray-400 font-semibold uppercase tracking-wide mb-1.5">Registered</p>
       <p class="text-sm text-gray-700 tabular-nums">{{ sequencer.created_at | local_dt }}</p>

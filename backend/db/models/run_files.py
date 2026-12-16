@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Integer, BigInteger, String, Boolean, ForeignKey, UniqueConstraint
+from sqlalchemy import Column, Integer, BigInteger, String, Text, Boolean, ForeignKey, UniqueConstraint
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 
 from db.base_class import Base
@@ -16,6 +16,13 @@ class RunFiles(Base):
     as <name>.rev<N>.<ext> (see dir_stability.revision_path). When they choose "keep the
     version in the TRE", kept is set: (size, mtime_ns, sha256) stay those of the sent copy,
     later local changes are ignored and the manifest lists the sent digest.
+
+    The TRE checks the set of hashes of every object under the run's prefix, and after a
+    successful check moves them all out of the inbox. So:
+      replaced_sha256  digests of earlier copies still in the inbox (one per line) — listed in the
+                       manifest, otherwise the TRE counts the old copy as an extra file
+      confirmed        the TRE confirmed this file and moved it out of the inbox — a later manifest
+                       (the run got new data) must not list it any more
     """
     __tablename__ = "run_files"
     __table_args__ = (UniqueConstraint("run_uuid", "rel_path", name="uq_run_files_run_path"),)
@@ -29,3 +36,5 @@ class RunFiles(Base):
     uploaded = Column(Boolean, nullable=False, default=False, server_default="false")
     revision = Column(Integer, nullable=False, default=1, server_default="1")
     kept     = Column(Boolean, nullable=False, default=False, server_default="false")
+    replaced_sha256 = Column(Text, nullable=True)
+    confirmed       = Column(Boolean, nullable=False, default=False, server_default="false")

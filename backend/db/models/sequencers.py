@@ -20,6 +20,9 @@ class Sequencers(Base):
     status = Column(String, nullable=False, default="active")
     sent_to_tre             = Column(String, nullable=False, default="manual")
     exclusions              = Column(JSON, nullable=True)
+    # 1: every folder in location is a run. 2: runs are one level down (location/VR264401/<run>),
+    # named "<parent>/<run>", so the S3 path keeps the parent folder: <slug>/VR264401/<run>/...
+    run_depth               = Column(Integer, nullable=False, default=1, server_default="1")
     delete_after_confirmation = Column(String, nullable=False, default="manual")
     is_deleted = Column(Boolean, default=False, server_default="false", nullable=False)
     created_at = Column(DateTime, default=datetime.now)

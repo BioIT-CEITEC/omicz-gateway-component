@@ -180,6 +180,8 @@ def create_checksum_file(
     on_digest: Callable | None = None,
     out_dir: str | None = None,
     fixed_digests: dict | None = None,
+    skip_files: dict | None = None,
+    extra_digests: list | None = None,
 ) -> str:
     """
     Walk every file inside the run folder, compute SHA256 for each in parallel.
@@ -191,6 +193,11 @@ def create_checksum_file(
     out_dir: folder the manifest is written to (see manifest_dir); default the run folder.
     fixed_digests: {rel_path: sha256} listed as given and never hashed — files whose TRE copy was
     kept after they changed locally (also when they were deleted since).
+    skip_files: {rel_path: (size, mtime_ns) or None} left out of the manifest — files the TRE already
+    confirmed and moved out of its inbox. A file is left out while its size and mtime are unchanged
+    (None: always).
+    extra_digests: digests listed in addition — earlier copies of files sent again as a new revision,
+    which are still in the TRE inbox next to the new copy.
     """
     PROGRESS_CHUNK_BYTES = 500 * 1024 * 1024  # report every 500 MB within a file
 
@@ -212,6 +219,7 @@ def create_checksum_file(
     # collect all file paths first (fast walk — no hashing yet)
     all_exclusions = BUILTIN_EXCLUSIONS + (exclusions or [])
     fixed_digests  = fixed_digests or {}
+    skip_files     = skip_files or {}
     file_paths = []
     for root, dirs, files in os.walk(run_folder):
         for filename in files:
@@ -219,8 +227,17 @@ def create_checksum_file(
                 continue
             fp = os.path.join(root, filename)
             relative = os.path.relpath(fp, run_folder)
-            if _is_excluded(relative, all_exclusions) or relative.replace(os.sep, "/") in fixed_digests:
+            rel = relative.replace(os.sep, "/")
+            if _is_excluded(relative, all_exclusions) or rel in fixed_digests:
                 continue
+            if rel in skip_files:
+                sent = skip_files[rel]
+                try:
+                    st = os.stat(fp)
+                except OSError:
+                    continue
+                if sent is None or (st.st_size, st.st_mtime_ns) == tuple(sent):
+                    continue
             file_paths.append(fp)
 
     total_files = len(file_paths)
@@ -231,7 +248,7 @@ def create_checksum_file(
     _done_bytes   = [0]
     _partial_bytes = [0]   # bytes read mid-file across all active threads
 
-    entries = [(rel, sha) for rel, sha in fixed_digests.items()]
+    entries = [(rel, sha) for rel, sha in fixed_digests.items()] + [("", sha) for sha in (extra_digests or [])]
 
     logger.info(f"checksumming {total_files} files ({_fmt_bytes(total_bytes)}) using {min(4, os.cpu_count() or 1)} threads")
 

@@ -348,6 +348,7 @@ Go to **Instruments → Create**.
 | Field | What to enter | Example |
 |-------|--------------|---------|
 | **Name** | A label for this machine | `NovaSeq 1` |
+| **S3 folder** | The instrument's folder in the TRE bucket: files go to `S3_PREFIX/<S3 folder>/<run>/…`. Filled from the name (`novaseq-1`); you can type your own, case is kept. Letters, digits, `-` and `_`. Renaming the instrument keeps it, and it cannot change once the instrument has runs | `AVITI` |
 | **Location** | The folder **inside the container**, from Step 2 — always starts with `/runs/` | `/runs/machine-1` |
 | **Instrument Model** | The model you created in Step A | `Illumina NovaSeq 6000` |
 | **Status** | **Active** watches the folder. **Inactive** stops watching it within a minute; runs already sent or queued are not affected | Active |

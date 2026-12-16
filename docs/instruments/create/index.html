@@ -359,9 +359,14 @@
   
   <div class="bg-white rounded-xl border border-gray-100 px-5 py-4">
     <label class="block text-[11px] font-semibold text-gray-400 uppercase tracking-wide mb-2">Name</label>
-    <input type="text" name="name" required minlength="3" placeholder="e.g. NovaSeq-7"
+    <input type="text" name="name" id="name_input" required minlength="3" placeholder="e.g. NovaSeq-7" oninput="syncSlug()"
            class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#0C2461] placeholder-gray-300" />
-    <p class="text-xs text-gray-400 mt-1.5">A slug will be auto-generated from the name.</p>
+
+    <label class="block text-[11px] font-semibold text-gray-400 uppercase tracking-wide mt-4 mb-2">S3 folder</label>
+    <input type="text" name="slug" id="slug_input" placeholder="novaseq-7" pattern="[A-Za-z0-9][A-Za-z0-9_\-]*" maxlength="100"
+           oninput="slugEdited = true; showSlugPath()"
+           class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-[#0C2461] placeholder-gray-300" />
+    <p class="text-xs text-gray-400 mt-1.5">Folder of this instrument in the TRE bucket: <span class="font-mono text-gray-500" id="slug_path">&lt;prefix&gt;…/&lt;run&gt;/</span>. Filled from the name; you can change it (case is kept, e.g. <span class="font-mono">AVITI</span>). Letters, digits, - and _ only. It cannot change once the instrument has runs.</p>
   </div>
 
   
@@ -541,6 +546,25 @@
     </main>
 
     
+<script>
+let slugEdited = false;
+function makeSlug(name) {
+  return name.toLowerCase().trim().replace(/[^\w\s-]/g, '').replace(/[\s_]+/g, '-').replace(/-+/g, '-');
+}
+function showSlugPath() {
+  const v = document.getElementById('slug_input').value.trim() || '…';
+  const deep = document.getElementById('run_depth') && document.getElementById('run_depth').value === '2';
+  document.getElementById('slug_path').textContent = '<prefix>' + v + (deep ? '/<serial>/<run>/' : '/<run>/');
+}
+function syncSlug() {
+  if (!slugEdited) document.getElementById('slug_input').value = makeSlug(document.getElementById('name_input').value);
+  showSlugPath();
+}
+document.addEventListener('DOMContentLoaded', function () {
+  const rd = document.getElementById('run_depth');
+  if (rd) rd.addEventListener('change', showSlugPath);
+});
+</script>
 <script>
 function selectStatus(status) {
   document.getElementById('status_value').value = status;

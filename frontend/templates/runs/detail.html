@@ -1182,7 +1182,6 @@
     changed: ['Changed after send', 'bg-amber-50 text-amber-700 border-amber-200'],
   };
   const ROOT_SHOWN = 20;
-  const RUN_NAME = {{ run.name | tojson }};
   let rootAll = false, lastRoot = null, dirSummaryBase = '';
 
   function rootSummary(rf) {
@@ -1207,7 +1206,7 @@
     document.getElementById('root-files-body').innerHTML = files.map(f => {
       const [label, cls] = ROOT_STATE[f.state] || ROOT_STATE.waiting;
       return `<tr>
-        <td class="px-5 py-2 font-mono break-all"><span class="text-gray-400">${esc(RUN_NAME)}/</span><span class="text-gray-800">${esc(f.name)}</span></td>
+        <td class="px-5 py-2 font-mono break-all text-gray-800">${esc(f.name)}</td>
         <td class="px-3 py-2 text-right tabular-nums text-gray-600 whitespace-nowrap">${fmtBytes(f.size)}</td>
         <td class="px-5 py-2 whitespace-nowrap"><span class="inline-flex px-2 py-0.5 rounded-full text-[10px] font-semibold border ${cls}">${label}</span></td>
       </tr>`;

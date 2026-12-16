@@ -429,14 +429,14 @@
             <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 0 1 2.25-2.25h13.5A2.25 2.25 0 0 1 21 7.5v11.25m-18 0A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75m-18 0v-7.5A2.25 2.25 0 0 1 5.25 9h13.5A2.25 2.25 0 0 1 21 11.25v7.5"/></svg>
             Started
           </p>
-          <p class="text-sm text-gray-700 mt-1 tabular-nums">2026-12-10 07:10</p>
+          <p class="text-sm text-gray-700 mt-1 tabular-nums">2026-12-10 07:21</p>
         </div>
         <div class="px-5 py-4">
           <p class="text-[11px] text-gray-400 font-medium uppercase tracking-wide flex items-center gap-1">
             <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"/></svg>
             Last Updated
           </p>
-          <p class="text-sm text-gray-700 mt-1 tabular-nums">2026-12-10 10:20</p>
+          <p class="text-sm text-gray-700 mt-1 tabular-nums">2026-12-10 10:31</p>
         </div>
         <div class="px-5 py-4">
           <p class="text-[11px] text-gray-400 font-medium uppercase tracking-wide flex items-center gap-1">
@@ -781,7 +781,7 @@
                 Data Acquisition
                 
               </p>
-              <p class="text-[11px] text-gray-400 mt-0.5 tabular-nums">2026-12-10 07:10</p>
+              <p class="text-[11px] text-gray-400 mt-0.5 tabular-nums">2026-12-10 07:21</p>
               
             </div>
 
@@ -808,7 +808,7 @@
                 Acquisition Complete
                 
               </p>
-              <p class="text-[11px] text-gray-400 mt-0.5 tabular-nums">2026-12-10 10:10</p>
+              <p class="text-[11px] text-gray-400 mt-0.5 tabular-nums">2026-12-10 10:21</p>
               
             </div>
 
@@ -835,7 +835,7 @@
                 Queued
                 
               </p>
-              <p class="text-[11px] text-gray-400 mt-0.5 tabular-nums">2026-12-10 10:11</p>
+              <p class="text-[11px] text-gray-400 mt-0.5 tabular-nums">2026-12-10 10:22</p>
               
             </div>
 
@@ -862,7 +862,7 @@
                 Integrity Check
                 
               </p>
-              <p class="text-[11px] text-gray-400 mt-0.5 tabular-nums">2026-12-10 10:12</p>
+              <p class="text-[11px] text-gray-400 mt-0.5 tabular-nums">2026-12-10 10:23</p>
               
             </div>
 
@@ -889,7 +889,7 @@
                 Queued
                 
               </p>
-              <p class="text-[11px] text-gray-400 mt-0.5 tabular-nums">2026-12-10 10:13</p>
+              <p class="text-[11px] text-gray-400 mt-0.5 tabular-nums">2026-12-10 10:24</p>
               
             </div>
 
@@ -916,7 +916,7 @@
                 Data Transfer
                 
               </p>
-              <p class="text-[11px] text-gray-400 mt-0.5 tabular-nums">2026-12-10 10:16</p>
+              <p class="text-[11px] text-gray-400 mt-0.5 tabular-nums">2026-12-10 10:27</p>
               
             </div>
 
@@ -943,7 +943,7 @@
                 Transfer Validation
                 
               </p>
-              <p class="text-[11px] text-gray-400 mt-0.5 tabular-nums">2026-12-10 10:18</p>
+              <p class="text-[11px] text-gray-400 mt-0.5 tabular-nums">2026-12-10 10:29</p>
               
             </div>
 
@@ -969,7 +969,7 @@
                 Transfer Complete
                 
               </p>
-              <p class="text-[11px] text-gray-400 mt-0.5 tabular-nums">2026-12-10 10:20</p>
+              <p class="text-[11px] text-gray-400 mt-0.5 tabular-nums">2026-12-10 10:31</p>
               
             </div>
 
@@ -1629,7 +1629,6 @@
     changed: ['Changed after send', 'bg-amber-50 text-amber-700 border-amber-200'],
   };
   const ROOT_SHOWN = 20;
-  const RUN_NAME = "2026-12-10_Plasma_cohort_B12";
   let rootAll = false, lastRoot = null, dirSummaryBase = '';
 
   function rootSummary(rf) {
@@ -1654,7 +1653,7 @@
     document.getElementById('root-files-body').innerHTML = files.map(f => {
       const [label, cls] = ROOT_STATE[f.state] || ROOT_STATE.waiting;
       return `<tr>
-        <td class="px-5 py-2 font-mono break-all"><span class="text-gray-400">${esc(RUN_NAME)}/</span><span class="text-gray-800">${esc(f.name)}</span></td>
+        <td class="px-5 py-2 font-mono break-all text-gray-800">${esc(f.name)}</td>
         <td class="px-3 py-2 text-right tabular-nums text-gray-600 whitespace-nowrap">${fmtBytes(f.size)}</td>
         <td class="px-5 py-2 whitespace-nowrap"><span class="inline-flex px-2 py-0.5 rounded-full text-[10px] font-semibold border ${cls}">${label}</span></td>
       </tr>`;
@@ -1723,7 +1722,7 @@
   }
   updateProgress("completed", null);
   updateStepper("completed");
-  updateActions("completed", [{"created_at": "2026-12-10T06:10:00+00:00", "detail": null, "status": "running", "uuid": "07f2bca2-a4a6-562c-9476-0d43af83dd12"}, {"created_at": "2026-12-10T09:10:00+00:00", "detail": null, "status": "running_finished", "uuid": "50a99bbb-2db8-5ff9-b5be-c96a68d5dee9"}, {"created_at": "2026-12-10T09:11:00+00:00", "detail": null, "status": "queued", "uuid": "cfc980a1-a515-5cb7-b10b-8ba4c6f47b4f"}, {"created_at": "2026-12-10T09:12:00+00:00", "detail": null, "status": "checksumming", "uuid": "74c5a972-8502-5fff-8256-9eaa7bf815d8"}, {"created_at": "2026-12-10T09:13:00+00:00", "detail": null, "status": "queued", "uuid": "34e636c8-62e2-5579-ac73-7b8dbb10dd65"}, {"created_at": "2026-12-10T09:16:00+00:00", "detail": null, "status": "moving", "uuid": "a74ae60c-d19f-5298-abb5-de58f85a4a9e"}, {"created_at": "2026-12-10T09:18:00+00:00", "detail": null, "status": "verifying", "uuid": "e0c69389-6aa3-58f2-9158-e20be85f03e1"}, {"created_at": "2026-12-10T09:20:00+00:00", "detail": null, "status": "completed", "uuid": "730c1496-a045-5aa5-8d31-4e708bf2d9d3"}]);
+  updateActions("completed", [{"created_at": "2026-12-10T06:21:00+00:00", "detail": null, "status": "running", "uuid": "07f2bca2-a4a6-562c-9476-0d43af83dd12"}, {"created_at": "2026-12-10T09:21:00+00:00", "detail": null, "status": "running_finished", "uuid": "50a99bbb-2db8-5ff9-b5be-c96a68d5dee9"}, {"created_at": "2026-12-10T09:22:00+00:00", "detail": null, "status": "queued", "uuid": "cfc980a1-a515-5cb7-b10b-8ba4c6f47b4f"}, {"created_at": "2026-12-10T09:23:00+00:00", "detail": null, "status": "checksumming", "uuid": "74c5a972-8502-5fff-8256-9eaa7bf815d8"}, {"created_at": "2026-12-10T09:24:00+00:00", "detail": null, "status": "queued", "uuid": "34e636c8-62e2-5579-ac73-7b8dbb10dd65"}, {"created_at": "2026-12-10T09:27:00+00:00", "detail": null, "status": "moving", "uuid": "a74ae60c-d19f-5298-abb5-de58f85a4a9e"}, {"created_at": "2026-12-10T09:29:00+00:00", "detail": null, "status": "verifying", "uuid": "e0c69389-6aa3-58f2-9158-e20be85f03e1"}, {"created_at": "2026-12-10T09:31:00+00:00", "detail": null, "status": "completed", "uuid": "730c1496-a045-5aa5-8d31-4e708bf2d9d3"}]);
   document.getElementById('directories-filters')?.addEventListener('click', e => {
     const btn = e.target.closest('[data-dir-filter]');
     if (btn) setDirFilter(btn.dataset.dirFilter);
@@ -1751,7 +1750,7 @@
 
 
   // Live duration tickers for non-terminal runs
-  const startTime = new Date(asUTC("2026-12-10T06:10:00+00:00"));
+  const startTime = new Date(asUTC("2026-12-10T06:21:00+00:00"));
   function fmtDelta(sec) {
     if (sec < 60) return sec + 's';
     if (sec < 3600) { const m = Math.floor(sec/60), s = sec%60; return m+'m '+(s ? s+'s' : ''); }

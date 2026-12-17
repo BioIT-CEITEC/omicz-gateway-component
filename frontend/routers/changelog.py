@@ -5,6 +5,33 @@ from shared_templates import templates
 
 CHANGELOG = [
     {
+        "version": "1.3.2",
+        "date": "2026-12-17",
+        "sections": {
+            "New Features": [
+                "Login for the web interface and the API, with user accounts, first and last names, and a Users page for administrators",
+                "Several runs can be checksummed and uploaded at the same time; under directory stability, folder files are hashed and uploaded together, with two progress bars on the run page",
+                "Completed runs are reopened when new files appear in the run folder",
+                "Transfer conflicts can be resolved on the run page: send the changed files as a new revision (.rev2, .rev3, ...) or keep the version already in the TRE",
+                "Runs one folder level down (<serial>/<run>/), each with its own manifest and receipt",
+                "Root files card on the run page for files written directly in the run folder",
+                "S3 folder per instrument, editable and kept on rename, locked once the instrument has runs",
+                "Pagination, state filter and size filter in the run directories table",
+                "Synthetic example runs, a test-data generator and a local demo with a mock S3 and a stand-in TRE",
+            ],
+            "Improvements": [
+                "Checksum files are written outside the run folders, so instrument folders are mounted read-only",
+                "No container has access to the Docker socket; the one-click update is replaced by a How to update popup",
+                "Internal ports listen only on the host; inactive or deleted instruments are no longer watched",
+                "The TRE confirmation is read from a configurable bucket and prefix; s5cmd part size and concurrency are configurable",
+            ],
+            "Bug Fixes": [
+                "Worker consumers reconnect after RabbitMQ restarts",
+                "Cancelling a run stops its upload",
+            ],
+        },
+    },
+    {
         "version": "1.3.1",
         "date": "2026-10-06",
         "sections": {
